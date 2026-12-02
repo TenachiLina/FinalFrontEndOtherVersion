@@ -9,6 +9,8 @@ interface TimeSelectProps {
   className?: string; // applied to each of the two dropdowns
   id?: string;
   disabled?: boolean;
+  /** Names the pair when a form has two ("Clock out" → "Clock out: Hour") */
+  label?: string;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -25,7 +27,9 @@ const TimeSelect: React.FC<TimeSelectProps> = ({
   className = "",
   id,
   disabled = false,
+  label,
 }) => {
+  const named = (part: string) => (label ? `${label}: ${t(part)}` : t(part));
   const [hour = "", minute = ""] = value ? value.split(":") : [];
 
   const minutes = Array.from({ length: Math.ceil(60 / minuteStep) }, (_, i) => pad(i * minuteStep));
@@ -45,7 +49,7 @@ const TimeSelect: React.FC<TimeSelectProps> = ({
     <div className="flex items-center gap-1" dir="ltr">
       <select
         id={id}
-        aria-label={t("Hour")}
+        aria-label={named("Hour")}
         value={hour}
         disabled={disabled}
         onChange={(e) => setHour(e.target.value)}
@@ -62,7 +66,7 @@ const TimeSelect: React.FC<TimeSelectProps> = ({
       </select>
       <span className="text-sm text-gray-400">:</span>
       <select
-        aria-label={t("Minute")}
+        aria-label={named("Minute")}
         value={minute}
         disabled={disabled}
         onChange={(e) => setMinute(e.target.value)}

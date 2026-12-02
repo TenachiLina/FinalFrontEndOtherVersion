@@ -409,6 +409,10 @@ const [loadingEmployees, setLoadingEmployees] = useState(false);
   mode: "edit" | "add-clock-out" | "add-clock-in";
   /** The column the manager edits: the punch keeps that role */
   punchType?: "in" | "out";
+  /** The row being edited */
+  rowId?: string;
+  /** The row's other time, shown beside it and saved with it when changed */
+  other?: { logId: string | null; value: string; original: string; punchType: "in" | "out" };
   clockInLogId?: string;
   /** For a missing clock-in: the clock-out it goes with. */
   clockOutLogId?: string;
@@ -686,6 +690,18 @@ const filteredLogs = useMemo(() => {
   // by number; a column sort then orders each block.
   // ---------------------------------------------------------
 const [sort, setSort] = useState<SortState>(null);
+
+// The row just saved ("employee|day"): highlighted for a few seconds
+const [savedRow, setSavedRow] = useState<string | null>(null);
+const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+const showSaved = (employeeNumber: string, day: string) => {
+  if (savedTimer.current) clearTimeout(savedTimer.current);
+  setSavedRow(`${employeeNumber}|${day}`);
+  savedTimer.current = setTimeout(() => setSavedRow(null), 5000);
+};
+useEffect(() => () => {
+  if (savedTimer.current) clearTimeout(savedTimer.current);
+}, []);
 const [byEmployee, setByEmployee] = useState(false);
 
 const sortBy = (key: SortKey) =>
@@ -1423,6 +1439,43 @@ if (
       );
     }
 
+    // 1b. The row's other time, when the manager changed it too: placed on the
+    // right side of the first one (a clock-out after its clock-in, a clock-in
+    // before its clock-out), across midnight if needed
+    const other = editingPunch.other;
+    if (other && other.value && other.value !== other.original) {
+      const firstAt = new Date(timestamp).getTime();
+      const firstDay = algiersDate(timestamp);
+      let otherTimestamp = algiersTimestamp(firstDay, other.value);
+      if (other.punchType === "out" && new Date(otherTimestamp).getTime() <= firstAt) {
+        otherTimestamp = algiersTimestamp(addDays(firstDay, 1), other.value);
+      }
+      if (other.punchType === "in" && new Date(otherTimestamp).getTime() >= firstAt) {
+        otherTimestamp = algiersTimestamp(addDays(firstDay, -1), other.value);
+      }
+      const otherResponse = await fetch(
+        other.logId
+          ? `${API_BASE_URL}/attendance/device-logs/${encodeURIComponent(other.logId)}`
+          : `${API_BASE_URL}/attendance/device-logs`,
+        {
+          method: other.logId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            other.logId
+              ? { timestamp: otherTimestamp, punchType: other.punchType }
+              : { deviceUserId: employeeNumber, timestamp: otherTimestamp, processed: false, punchType: other.punchType }
+          ),
+        }
+      );
+      const otherResult = await otherResponse.json().catch(() => ({}));
+      if (!otherResponse.ok || otherResult?.status === "error") {
+        throw new Error(
+          otherResult?.message ||
+            (other.punchType === "in" ? "The clock-in couldn't be changed" : "The clock-out couldn't be changed")
+        );
+      }
+    }
+
     // 2. Reload the work session of the saved punch (its planned shift).
     const session = await loadSessionOf(employeeNumber, timestamp);
 
@@ -1630,6 +1683,8 @@ shift_id: shiftId,
     // 11. Refresh this employee's punches around the change, without reloading the table
     setEditingPunch(null);
     await refreshAround(employeeNumber, timestamp);
+    // The saved row stands out for a few seconds
+    showSaved(employeeNumber, workDate);
 
     toast.success(
       t("Worked {hours}, late {late} min, overtime {overtime} min.", { hours: workHours, late: lateMinutes, overtime: overtimeMinutes }) +
@@ -1907,6 +1962,8 @@ onClick={() => {
               ) : (
 
                 currentLogs.map((log, index) => {
+                  const isSaved = (row: GroupedAttendance) =>
+                    !row.extra && savedRow === `${normalizeDeviceId(String(row.employeeNumber))}|${row.date}`;
                   // "By employee": a header line before each employee's block
                   const firstOfEmployee =
                     byEmployee &&
@@ -1928,7 +1985,9 @@ onClick={() => {
                     <tr
                       className={`
                         ${
-                          index % 2 === 0
+                          isSaved(log)
+                            ? "bg-green-50 ring-2 ring-inset ring-green-300 transition-colors"
+                            : index % 2 === 0
                             ? "bg-white"
                             : "bg-gray-50/50"
                         }
@@ -1969,7 +2028,18 @@ onClick={() => {
 
                       {/* CLOCK IN */}
                      <td className="border-b border-gray-100 px-4 py-2 text-sm font-medium text-gray-700">
-  {editingPunch?.mode === "add-clock-in" &&
+  {editingPunch?.rowId === log.id && editingPunch.other?.punchType === "in" ? (
+    // The row's other time, changeable in the same save
+    <TimeSelect
+      label={t("Clock In")}
+      value={editingPunch.other.value}
+      disabled={savingPunch}
+      onChange={(v) =>
+        setEditingPunch((prev) => (prev?.other ? { ...prev, other: { ...prev.other, value: v } } : prev))
+      }
+      className="px-1 py-1 text-xs"
+    />
+  ) : editingPunch?.mode === "add-clock-in" &&
   log.outLog &&
   editingPunch.clockOutLogId === log.outLog._id ? (
     <div className="flex items-center gap-1">
@@ -1985,17 +2055,17 @@ onClick={() => {
       <button
         onClick={saveEditedPunch}
         disabled={savingPunch}
-        className="text-xs text-green-700 hover:underline"
+        className="rounded-md bg-green-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-50"
       >
-        {savingPunch ? "..." : "✓"}
+        {savingPunch ? t("Saving…") : t("Save")}
       </button>
 
       <button
         onClick={() => setEditingPunch(null)}
         disabled={savingPunch}
-        className="text-xs text-red-600 hover:underline"
+        className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-50"
       >
-        ✕
+        {t("Cancel")}
       </button>
     </div>
   ) : !log.inLog ? (
@@ -2013,6 +2083,8 @@ onClick={() => {
           clockOutLogId: clockOutLog._id,
           deviceUserId: normalizeDeviceId(clockOutLog.deviceUserId),
           workDate: log.date,
+          rowId: log.id,
+          other: { logId: clockOutLog._id, value: formatTime(clockOutLog.timestamp), original: formatTime(clockOutLog.timestamp), punchType: "out" },
         });
       }}
       title={t("Tap to add a clock-in")}
@@ -2037,17 +2109,17 @@ onClick={() => {
       <button
         onClick={saveEditedPunch}
         disabled={savingPunch}
-        className="text-xs text-green-700 hover:underline"
+        className="rounded-md bg-green-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-50"
       >
-        {savingPunch ? "..." : "✓"}
+        {savingPunch ? t("Saving…") : t("Save")}
       </button>
 
       <button
         onClick={() => setEditingPunch(null)}
         disabled={savingPunch}
-        className="text-xs text-red-600 hover:underline"
+        className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-50"
       >
-        ✕
+        {t("Cancel")}
       </button>
     </div>
   ) : (
@@ -2066,6 +2138,16 @@ onClick={() => {
   // Edited in the Clock in column: it is a clock-in (a punch left out stays as it was)
   punchType: log.extra ? undefined : "in",
   workDate: log.date,
+  rowId: log.id,
+  // A punch left out has no clock-out to go with it
+  other: log.extra
+    ? undefined
+    : {
+        logId: log.outLog?._id ?? null,
+        value: log.outLog ? formatTime(log.outLog.timestamp) : "",
+        original: log.outLog ? formatTime(log.outLog.timestamp) : "",
+        punchType: "out",
+      },
 });
       }}
       title={t("Tap to edit")}
@@ -2079,7 +2161,18 @@ onClick={() => {
                       {/* CLOCK OUT */}
                      
 <td className="border-b border-gray-100 px-4 py-2 text-sm font-medium text-gray-700">
-  {editingPunch?.mode === "add-clock-out" &&
+  {editingPunch?.rowId === log.id && editingPunch.other?.punchType === "out" ? (
+    // The row's other time, changeable in the same save
+    <TimeSelect
+      label={t("Clock Out")}
+      value={editingPunch.other.value}
+      disabled={savingPunch}
+      onChange={(v) =>
+        setEditingPunch((prev) => (prev?.other ? { ...prev, other: { ...prev.other, value: v } } : prev))
+      }
+      className="px-1 py-1 text-xs"
+    />
+  ) : editingPunch?.mode === "add-clock-out" &&
   log.inLog &&
   editingPunch.clockInLogId === log.inLog._id ? (
     <div className="flex items-center gap-1">
@@ -2095,17 +2188,17 @@ onClick={() => {
       <button
         onClick={saveEditedPunch}
         disabled={savingPunch}
-        className="text-xs text-green-700 hover:underline"
+        className="rounded-md bg-green-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-50"
       >
-        {savingPunch ? "..." : "✓"}
+        {savingPunch ? t("Saving…") : t("Save")}
       </button>
 
       <button
         onClick={() => setEditingPunch(null)}
         disabled={savingPunch}
-        className="text-xs text-red-600 hover:underline"
+        className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-50"
       >
-        ✕
+        {t("Cancel")}
       </button>
     </div>
   ) : log.outLog ? (
@@ -2124,17 +2217,17 @@ onClick={() => {
         <button
           onClick={saveEditedPunch}
           disabled={savingPunch}
-          className="text-xs text-green-700 hover:underline"
+          className="rounded-md bg-green-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-50"
         >
-          {savingPunch ? "..." : "✓"}
+          {savingPunch ? t("Saving…") : t("Save")}
         </button>
 
         <button
           onClick={() => setEditingPunch(null)}
           disabled={savingPunch}
-          className="text-xs text-red-600 hover:underline"
+          className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-50"
         >
-          ✕
+          {t("Cancel")}
         </button>
       </div>
     ) : (
@@ -2154,6 +2247,13 @@ onClick={() => {
             // Its clock-in: the new time is placed after it (see saveEditedPunch)
             clockInLogId: log.inLog?._id,
             workDate: log.date,
+            rowId: log.id,
+            other: {
+              logId: log.inLog?._id ?? null,
+              value: log.inLog ? formatTime(log.inLog.timestamp) : "",
+              original: log.inLog ? formatTime(log.inLog.timestamp) : "",
+              punchType: "in",
+            },
           });
         }}
         title={t("Tap to edit")}
@@ -2179,6 +2279,8 @@ onClick={() => {
           clockInLogId: clockInLog._id,
           deviceUserId: normalizeDeviceId(clockInLog.deviceUserId),
           workDate: log.date,
+          rowId: log.id,
+          other: { logId: clockInLog._id, value: formatTime(clockInLog.timestamp), original: formatTime(clockInLog.timestamp), punchType: "in" },
         });
       }}
       title={t("Tap to add a clock-out")}
@@ -2192,6 +2294,11 @@ onClick={() => {
 
  {/* STATUS */}
 <td className="border-b border-gray-100 px-4 py-2">
+  {isSaved(log) && (
+    <span role="status" className="mr-2 inline-flex rounded-md bg-green-600 px-2 py-1 text-xs font-semibold text-white">
+      ✓ {t("Saved")}
+    </span>
+  )}
   {log.extra ? (
     // Left out of the clock-ins and clock-outs: probably a mistake to delete
     <span

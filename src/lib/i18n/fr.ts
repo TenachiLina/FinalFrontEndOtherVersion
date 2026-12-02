@@ -1319,6 +1319,8 @@ const fr: Record<string, string> = {
   "By employee": "Par employé",
   "Default order": "Ordre par défaut",
   "{n} days": "{n} jours",
+  // Clock-in History: saving both times
+  "The clock-out couldn't be changed": "Impossible de modifier le départ",
 };
 
 export default fr;

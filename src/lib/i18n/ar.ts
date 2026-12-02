@@ -1319,6 +1319,8 @@ const ar: Record<string, string> = {
   "By employee": "حسب الموظف",
   "Default order": "الترتيب الافتراضي",
   "{n} days": "{n} أيام",
+  // Clock-in History: saving both times
+  "The clock-out couldn't be changed": "تعذّر تعديل الخروج",
 };
 
 export default ar;

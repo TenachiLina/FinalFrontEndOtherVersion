@@ -177,13 +177,13 @@ async function renderHistory() {
 }
 
 const bodyRows = () => screen.getAllByRole("row").slice(1);
-/** Each row as "number | last | first | date | in | out | status". */
+/** Each row as "number | last | first | date | in | out | status" (the short "✓ Saved" badge left out). */
 const table = () =>
   bodyRows().map((r) =>
     within(r)
       .getAllByRole("cell")
       .slice(1)
-      .map((c) => c.textContent)
+      .map((c) => (c.textContent ?? "").replace("✓ Saved", ""))
       .join(" | ")
   );
 const rowWith = (text: string) => screen.getAllByText(text)[0].closest("tr") as HTMLElement;
@@ -776,7 +776,7 @@ describe("ClockInPageHistory – editing a punch", () => {
     await user.click(screen.getByText("08:00"));
     const row = rowWith("Zerrouki");
     await pickTime(user, row, "09:00");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Worked 07:30, late 60 min, overtime 30 min.")).toBeInTheDocument();
     expect(screen.getByText("Clock-in updated")).toBeInTheDocument();
@@ -812,7 +812,7 @@ describe("ClockInPageHistory – editing a punch", () => {
     await user.click(screen.getByText("16:30"));
     const row = rowWith("Zerrouki");
     await pickTime(user, row, "17:45");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Worked 09:45, late 0 min, overtime 105 min.")).toBeInTheDocument();
     expect(worktimeWrite()).toMatchObject({ method: "POST", body: { clock_out: "17:45", consomation: 0, penalty: 0 } });
   });
@@ -824,17 +824,17 @@ describe("ClockInPageHistory – editing a punch", () => {
     await user.click(screen.getByText("23:30"));
     const row = rowWith("Zerrouki");
     await pickTime(user, row, "23:50");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Worked 01:35, late 15 min, overtime 0 min.")).toBeInTheDocument();
   });
 
   it("cancels an edit with ✕", async () => {
     const { user } = await renderHistory();
     await user.click(screen.getByText("08:00"));
-    await user.click(within(rowWith("Zerrouki")).getByRole("button", { name: "✕" }));
+    await user.click(within(rowWith("Zerrouki")).getByRole("button", { name: "Cancel" }));
     expect(within(rowWith("Zerrouki")).queryByLabelText("Hour")).not.toBeInTheDocument();
     await user.click(screen.getByText("16:30"));
-    await user.click(within(rowWith("Zerrouki")).getByRole("button", { name: "✕" }));
+    await user.click(within(rowWith("Zerrouki")).getByRole("button", { name: "Cancel" }));
     expect(within(rowWith("Zerrouki")).queryByLabelText("Hour")).not.toBeInTheDocument();
     expect(writes()).toEqual([]);
   });
@@ -843,11 +843,11 @@ describe("ClockInPageHistory – editing a punch", () => {
     const { user } = await renderHistory();
     await user.click(within(rowWith("Amrani")).getByText("—", { selector: "button" }));
     const row = rowWith("Amrani");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Enter a time.")).toBeInTheDocument();
 
     await pickTime(user, row, "17:00");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Clock-out added")).toBeInTheDocument();
     expect(writes("/attendance")).toEqual([
       expect.objectContaining({ method: "POST", body: { deviceUserId: "102", timestamp: "2026-03-09T16:00:00.000Z", processed: false, punchType: "out" } }),
@@ -858,7 +858,7 @@ describe("ClockInPageHistory – editing a punch", () => {
   it("cancels adding a clock-out", async () => {
     const { user } = await renderHistory();
     await user.click(within(rowWith("Amrani")).getByText("—", { selector: "button" }));
-    await user.click(within(rowWith("Amrani")).getByRole("button", { name: "✕" }));
+    await user.click(within(rowWith("Amrani")).getByRole("button", { name: "Cancel" }));
     expect(within(rowWith("Amrani")).queryByLabelText("Hour")).not.toBeInTheDocument();
   });
 
@@ -883,7 +883,7 @@ describe("ClockInPageHistory – editing a punch", () => {
     await user.click(screen.getByText("16:30"));
     const row = rowWith("Zerrouki");
     await pickTime(user, row, "16:00");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/isn't in the planning on 2026-03-09/)).toBeInTheDocument();
     expect(await screen.findByText(/This employee wasn't in the planning\./)).toBeInTheDocument();
     expect(worktimeWrite().body).toMatchObject({ shift_id: null, late_minutes: "0" });
@@ -904,7 +904,7 @@ describe("ClockInPageHistory – editing a punch", () => {
     await user.click(screen.getByText("16:30"));
     const row = rowWith("Zerrouki");
     await pickTime(user, row, "16:00");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Worked 08:00, late 0 min, overtime 0 min.")).toBeInTheDocument();
   });
 
@@ -918,7 +918,7 @@ describe("ClockInPageHistory – editing a punch", () => {
     await user.click(screen.getByText("16:30"));
     const row = rowWith("Zerrouki");
     await pickTime(user, row, "16:00");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/No employee has the number 101\./)).toBeInTheDocument();
   });
 
@@ -928,7 +928,7 @@ describe("ClockInPageHistory – editing a punch", () => {
     await user.click(screen.getByText("08:00"));
     const row = rowWith("Zerrouki");
     await pickTime(user, row, "09:00");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/Too late to change/)).toBeInTheDocument();
     expect(within(row).getByLabelText("Hour")).toBeEnabled();
   });
@@ -941,13 +941,13 @@ describe("ClockInPageHistory – editing a punch", () => {
     const { user } = await renderHistory();
     await user.click(screen.getByText("08:00"));
     await pickTime(user, rowWith("Zerrouki"), "09:00");
-    await user.click(within(rowWith("Zerrouki")).getByRole("button", { name: "✓" }));
+    await user.click(within(rowWith("Zerrouki")).getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/The clock-in couldn't be changed/)).toBeInTheDocument();
-    await user.click(within(rowWith("Zerrouki")).getByRole("button", { name: "✕" }));
+    await user.click(within(rowWith("Zerrouki")).getByRole("button", { name: "Cancel" }));
 
     await user.click(within(rowWith("Amrani")).getByText("—", { selector: "button" }));
     await pickTime(user, rowWith("Amrani"), "17:00");
-    await user.click(within(rowWith("Amrani")).getByRole("button", { name: "✓" }));
+    await user.click(within(rowWith("Amrani")).getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/The clock-out couldn't be added/)).toBeInTheDocument();
   });
 
@@ -956,7 +956,7 @@ describe("ClockInPageHistory – editing a punch", () => {
     server.use(http.get(`${API}/attendance/device-logs`, () => HttpResponse.json([])));
     await user.click(screen.getByText("08:00"));
     await pickTime(user, rowWith("Zerrouki"), "09:00");
-    await user.click(within(rowWith("Zerrouki")).getByRole("button", { name: "✓" }));
+    await user.click(within(rowWith("Zerrouki")).getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/No records were found to recalculate the worked hours/)).toBeInTheDocument();
   });
 
@@ -1014,7 +1014,7 @@ describe("ClockInPageHistory – sessions on the planned shifts", () => {
     await user.click(screen.getByRole("button", { name: "Tap to add a clock-in" }));
     const row = rowWith("07/03/2026");
     await pickTime(user, row, "16:00");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Clock-in added")).toBeInTheDocument();
     expect(writes("/attendance")).toEqual([
@@ -1070,7 +1070,7 @@ describe("ClockInPageHistory – saving without reloading", () => {
     await user.click(screen.getByText("00:34"));
     const row = rowWith("Zerrouki");
     await pickTime(user, row, "00:00");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(table()).toContain("101 | Zerrouki | Ali | 08/03/2026 | 15:59 | 00:00 | Validated"));
     expect(screen.queryByText("Loading clock-in records…")).toBeNull();
@@ -1106,7 +1106,7 @@ describe("ClockInPageHistory – changing a night's clock-out", () => {
     await user.click(screen.getByText("23:45"));
     const row = rowWith("Zerrouki");
     await pickTime(user, row, "00:00");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(table()).toEqual(["101 | Zerrouki | Ali | 08/03/2026 | 16:00 | 00:00 | Validated"]));
     expect(writes("/attendance")).toEqual([
@@ -1121,7 +1121,7 @@ describe("ClockInPageHistory – changing a night's clock-out", () => {
     await user.click(screen.getByText("00:34"));
     const row = rowWith("Zerrouki");
     await pickTime(user, row, "23:50");
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(table()).toEqual(["101 | Zerrouki | Ali | 08/03/2026 | 16:00 | 23:50 | Validated"]));
     expect(writes("/attendance")[0].body).toEqual({ timestamp: at("2026-03-08 23:50"), punchType: "out" });
@@ -1201,5 +1201,54 @@ describe("ClockInPageHistory – order", () => {
     await user.click(screen.getByRole("button", { name: "By employee" }));
     expect(screen.queryByText("3 days")).toBeNull();
     expect(rows()[0]).toContain(" 09/03/2026 ");
+  });
+});
+
+describe("ClockInPageHistory – both times in one save", () => {
+  it("changes the clock-in and the clock-out together, and shows the row as saved", async () => {
+    const { user } = await renderHistory();
+    await user.click(screen.getByText("08:00"));
+    const row = rowWith("Zerrouki");
+    // The clock-out is there to change too, already filled in
+    expect(within(row).getByLabelText("Clock Out: Hour")).toHaveValue("16");
+    await pickTime(user, row, "09:00");
+    await user.selectOptions(within(row).getByLabelText("Clock Out: Hour"), "17");
+    await user.selectOptions(within(row).getByLabelText("Clock Out: Minute"), "15");
+    await user.click(within(row).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(table()).toContain("101 | Zerrouki | Ali | 09/03/2026 | 09:00 | 17:15 | Validated"));
+    expect(writes("/attendance")).toEqual([
+      expect.objectContaining({ method: "PATCH", url: "/attendance/device-logs/L1", body: { timestamp: at("2026-03-09 09:00"), punchType: "in" } }),
+      expect.objectContaining({ method: "PATCH", url: "/attendance/device-logs/L2", body: { timestamp: at("2026-03-09 17:15"), punchType: "out" } }),
+    ]);
+    expect(worktimeWrite().body).toMatchObject({ clock_in: "09:00", clock_out: "17:15", work_hours: "08:15" });
+    expect(within(rowWith("Zerrouki")).getByRole("status")).toHaveTextContent("✓ Saved");
+  });
+
+  it("adds the missing clock-out while changing the clock-in", async () => {
+    const { user } = await renderHistory();
+    // Sara: 09:00, no clock-out
+    await user.click(screen.getByText("09:00"));
+    const row = rowWith("Amrani");
+    expect(within(row).getByLabelText("Clock Out: Hour")).toHaveValue("");
+    await pickTime(user, row, "09:05");
+    await user.selectOptions(within(row).getByLabelText("Clock Out: Hour"), "17");
+    await user.click(within(row).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(table()).toContain("102 | Amrani | Sara | 09/03/2026 | 09:05 | 17:00 | Validated"));
+    expect(writes("/attendance").at(-1)).toMatchObject({
+      method: "POST",
+      body: { deviceUserId: "102", timestamp: at("2026-03-09 17:00"), processed: false, punchType: "out" },
+    });
+  });
+
+  it("changes only the clock-in when the clock-out is left as it was", async () => {
+    const { user } = await renderHistory();
+    await user.click(screen.getByText("08:00"));
+    const row = rowWith("Zerrouki");
+    await pickTime(user, row, "08:30");
+    await user.click(within(row).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(table()).toContain("101 | Zerrouki | Ali | 09/03/2026 | 08:30 | 16:30 | Validated"));
+    expect(writes("/attendance")).toHaveLength(1);
   });
 });
