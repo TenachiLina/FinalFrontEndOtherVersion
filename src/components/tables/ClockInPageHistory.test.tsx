@@ -1058,3 +1058,26 @@ describe("ClockInPageHistory – sessions on the planned shifts", () => {
     expect(worktimeWrite().body).toMatchObject({ work_date: "2026-03-07", clock_in: null, clock_out: "00:34", shift_id: "s3" });
   });
 });
+
+describe("ClockInPageHistory – saving without reloading", () => {
+  it("reads again only that employee's days around the change, and keeps the table", async () => {
+    db.shifts = [snakeShift("16:00", "02:00")];
+    db.planning = [planFor(ali, "2026-03-08"), planFor(ali, "2026-03-09")];
+    db.logs = [punch(ali, "2026-03-08 15:59"), punch(ali, "2026-03-09 00:34"), punch(sara, "2026-03-09 09:00")];
+    const { user } = await renderHistory();
+    const before = requests.filter((r) => r.url.startsWith("/attendance/device-logs?")).length;
+
+    await user.click(screen.getByText("00:34"));
+    const row = rowWith("Zerrouki");
+    await pickTime(user, row, "00:00");
+    await user.click(within(row).getByRole("button", { name: "✓" }));
+
+    await waitFor(() => expect(table()).toContain("101 | Zerrouki | Ali | 08/03/2026 | 15:59 | 00:00 | Validated"));
+    expect(screen.queryByText("Loading clock-in records…")).toBeNull();
+    // Sara's row is still there: the table wasn't replaced
+    expect(table().some((r) => r.includes("Amrani"))).toBe(true);
+    const reads = requests.filter((r) => r.url.startsWith("/attendance/device-logs?")).slice(before).map((r) => r.url);
+    // Never the whole 50 days again: only around the changed punch
+    expect(reads.every((u) => !u.includes("from=2026-01-19"))).toBe(true);
+  });
+});

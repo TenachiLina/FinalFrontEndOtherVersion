@@ -270,3 +270,17 @@ describe("groupPunchesIntoSessions – punches typed by a manager", () => {
     expect(show(sessions)).toEqual(["2026-03-10 08:00→08:02"]);
   });
 });
+
+describe("groupPunchesIntoSessions – a manager correcting a night", () => {
+  const typed = (local: string, punchType: "in" | "out") => ({ ...p(local), punchType });
+
+  it("counts the manager's clock-out, saved three times, once; the machine's later punch is extra", () => {
+    const sessions = groupPunchesIntoSessions(
+      [p("2026-11-30 15:59"), typed("2026-12-01 00:00", "out"), typed("2026-12-01 00:00", "out"), typed("2026-12-01 00:00", "out"), p("2026-12-01 00:34")],
+      [night("2026-11-30")],
+      { now: at("2026-12-02 12:00") }
+    );
+    expect(show(sessions)).toEqual(["2026-11-30 15:59→00:00"]);
+    expect(sessions[0].extra).toHaveLength(3);
+  });
+});

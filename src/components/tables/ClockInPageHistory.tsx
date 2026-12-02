@@ -356,9 +356,13 @@ const searchBoxRef = useRef<HTMLDivElement>(null);
   // LOAD ATTENDANCE LOGS
   // ---------------------------------------------------------
 
-  const loadLogs = async () => {
+  /**
+   * Loads the period's punches. `quiet`: after a change, the table stays on
+   * screen and on its page while the new punches arrive.
+   */
+  const loadLogs = async ({ quiet = false }: { quiet?: boolean } = {}) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       setError(null);
 
       const url =
@@ -386,7 +390,7 @@ const searchBoxRef = useRef<HTMLDivElement>(null);
 
       setPlanning(receivedPlanning);
       setLogs(receivedLogs);
-      setPage(1);
+      if (!quiet) setPage(1);
       setSelectedLogs(new Set());
     } catch (err) {
       console.error(err);
@@ -396,6 +400,36 @@ const searchBoxRef = useRef<HTMLDivElement>(null);
       setLogs([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  /**
+   * After one punch is saved: only that employee's punches around it are read
+   * again and swapped in, so the table doesn't reload, keeps its page and
+   * shows the change at once. Falls back to a quiet full reload.
+   */
+  const refreshAround = async (employeeNumber: string, timestamp: string) => {
+    try {
+      const date = algiersDate(timestamp);
+      const from = addDays(date, -1) < fromDate ? fromDate : addDays(date, -1);
+      const to = addDays(date, 1) > toDate ? toDate : addDays(date, 1);
+      if (from > to) return;
+      const response = await fetch(
+        `${API_BASE_URL}/attendance/device-logs?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+        { cache: "no-store" }
+      );
+      await ensureOk(response);
+      const data = await response.json();
+      const received: AttendanceLog[] = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+      const mine = (log: AttendanceLog) => normalizeDeviceId(log.deviceUserId) === employeeNumber;
+      const inRange = (log: AttendanceLog) => {
+        const day = algiersDate(log.timestamp);
+        return day >= from && day <= to;
+      };
+      setLogs((previous) => [...previous.filter((log) => !(mine(log) && inRange(log))), ...received.filter(mine)]);
+    } catch (err) {
+      console.error("Couldn't refresh the employee's punches:", err);
+      await loadLogs({ quiet: true });
     }
   };
 
@@ -722,8 +756,8 @@ for (const id of selectedLogs) {
 }
 
 
-    // Always reload from the database to reflect its actual state.
-    await loadLogs();
+    // Always reload from the database to reflect its actual state (the table stays on its page)
+    await loadLogs({ quiet: true });
 
     if (errors.length > 0) {
       toast.error(
@@ -1136,7 +1170,8 @@ if (shift && clockOut && clockOut !== "—") {
       bonus: 0,
     });
 
-    await loadLogs();
+    // Only this employee's punches around the new one are read again
+    await refreshAround(employeeNumber, timestamp.toISOString());
 
     toast.success(
       clockOut
@@ -1466,9 +1501,9 @@ shift_id: shiftId,
       "edit"
     );
 
-    // 11. Refresh the history.
+    // 11. Refresh this employee's punches around the change, without reloading the table
     setEditingPunch(null);
-    await loadLogs();
+    await refreshAround(employeeNumber, timestamp);
 
     toast.success(
       t("Worked {hours}, late {late} min, overtime {overtime} min.", { hours: workHours, late: lateMinutes, overtime: overtimeMinutes }) +
