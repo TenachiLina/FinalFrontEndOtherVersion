@@ -2,7 +2,6 @@
 // import React from "react";
 // import dynamic from "next/dynamic";
 // import { ApexOptions } from "apexcharts";
-import { formatHours } from "@/lib/hours";
 // import SimpleRangePicker from "./SimpleRangePicker";
 // import { useReportingOverview } from "@/hooks/useReportingOverview";
 
@@ -252,6 +251,7 @@ import { useReportingOverview } from "@/hooks/useReportingOverview";
 import { currency } from "@/lib/payrollConfig";
 import LoadError from "@/components/ui/feedback/LoadError";
 import { locale, t } from "@/lib/i18n";
+import { formatHours } from "@/lib/hours";
 const ReactApexChart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
 const fmtDA = (n: number) => `${n.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency()}`;
