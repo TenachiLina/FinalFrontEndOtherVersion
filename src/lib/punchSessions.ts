@@ -287,11 +287,15 @@ function mergeSplitDays<T extends { timestamp: string }>(
     const unplanned = day.filter((s) => !s.shift);
     if (planned.length !== 1 || !unplanned.length) continue;
     if (day.some((s) => complete(s))) continue;
+    // A shift still running keeps its lone clock-in: the clock-out is to come
+    if (planned[0].open) continue;
     const timed = day
       .flatMap((s) => s.punches)
       .map((punch) => ({ punch, at: punchInstant(punch.timestamp, offsetMinutes) }))
       .sort((a, b) => a.at - b.at);
     if (timed[timed.length - 1].at - timed[0].at > UNPLANNED_MAX_SPAN_MS) continue;
+    // A punch from another day (a night before) is not part of this one
+    if (timed.some((p, i) => i > 0 && p.at - timed[i - 1].at > UNPLANNED_GAP_MS)) continue;
     const { kept, duplicates } = dropDuplicates(timed);
     const open = day.some((s) => s.open);
     const session = buildSession(
