@@ -114,7 +114,8 @@ function SortHeader({
       aria-sort={active ? (sort!.dir === "asc" ? "ascending" : "descending") : "none"}
     >
       <button type="button" onClick={() => onSort(column)} className="inline-flex items-center gap-1 hover:text-gray-900">
-        {label}
+        {/* The label on its own: the help guides point at it by its text */}
+        <span>{label}</span>
         <span aria-hidden className={active ? "text-gray-700" : "text-gray-300"}>
           {active ? (sort!.dir === "asc" ? "▲" : "▼") : "↕"}
         </span>
