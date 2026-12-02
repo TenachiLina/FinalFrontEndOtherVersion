@@ -218,7 +218,7 @@ describe("ClockInPageHistory – listing", () => {
     renderWithProviders(<ClockInPageHistory />);
     expect(screen.getByText("Loading clock-in records…")).toBeInTheDocument();
     await screen.findByText("Zerrouki");
-    expect(requests[0].url).toBe("/attendance/device-logs?from=2026-01-19&to=2026-03-10");
+    expect(requests[0].url).toBe("/attendance/device-logs?from=2026-01-19&to=2026-03-11");
     expect(dateInputs().map((i) => i.value)).toEqual(["2026-01-19", "2026-03-10"]);
     expect(table()).toEqual([
       "102 | Amrani | Sara | 09/03/2026 | 09:00 | — | Missing clock-out",
@@ -269,7 +269,7 @@ describe("ClockInPageHistory – listing", () => {
     await renderHistory();
     fireEvent.change(dateInputs()[0], { target: { value: "2026-03-01" } });
     fireEvent.change(dateInputs()[1], { target: { value: "2026-03-05" } });
-    await waitFor(() => expect(requests.at(-1)!.url).toBe("/attendance/device-logs?from=2026-03-01&to=2026-03-05"));
+    await waitFor(() => expect(requests.at(-1)!.url).toBe("/attendance/device-logs?from=2026-03-01&to=2026-03-06"));
     expect(await screen.findByText("No clock-in records in this period.")).toBeInTheDocument();
   });
 
@@ -1079,5 +1079,17 @@ describe("ClockInPageHistory – saving without reloading", () => {
     const reads = requests.filter((r) => r.url.startsWith("/attendance/device-logs?")).slice(before).map((r) => r.url);
     // Never the whole 50 days again: only around the changed punch
     expect(reads.every((u) => !u.includes("from=2026-01-19"))).toBe(true);
+  });
+});
+
+describe("ClockInPageHistory – the last day of the period", () => {
+  it("shows its night clock-out after midnight, and not the next day's own rows", async () => {
+    // Today is 10/03: the page shows up to 10/03 and also reads 11/03
+    db.shifts = [snakeShift("16:00", "02:00")];
+    db.planning = [planFor(ali, "2026-03-10"), planFor(ali, "2026-03-11")];
+    db.logs = [punch(ali, "2026-03-10 16:13"), punch(ali, "2026-03-11 00:00"), punch(ali, "2026-03-11 16:05")];
+    await renderHistory();
+    expect(table()).toContain("101 | Zerrouki | Ali | 10/03/2026 | 16:13 | 00:00 | Validated");
+    expect(table().some((r) => r.includes("11/03/2026"))).toBe(false);
   });
 });

@@ -365,10 +365,12 @@ const searchBoxRef = useRef<HTMLDivElement>(null);
       if (!quiet) setLoading(true);
       setError(null);
 
+      // A day more at the end: a night shift's clock-out after midnight is
+      // on the day after the last one shown (see groupedLogs)
       const url =
         `${API_BASE_URL}/attendance/device-logs` +
         `?from=${encodeURIComponent(fromDate)}` +
-        `&to=${encodeURIComponent(toDate)}`;
+        `&to=${encodeURIComponent(addDays(toDate, 1))}`;
 
       const [response, receivedPlanning] = await Promise.all([
         fetch(url, {
@@ -412,7 +414,8 @@ const searchBoxRef = useRef<HTMLDivElement>(null);
     try {
       const date = algiersDate(timestamp);
       const from = addDays(date, -1) < fromDate ? fromDate : addDays(date, -1);
-      const to = addDays(date, 1) > toDate ? toDate : addDays(date, 1);
+      // The day after the last one shown is loaded too (night clock-outs)
+      const to = addDays(date, 1) > addDays(toDate, 1) ? addDays(toDate, 1) : addDays(date, 1);
       if (from > to) return;
       const response = await fetch(
         `${API_BASE_URL}/attendance/device-logs?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
@@ -538,8 +541,14 @@ const groupedLogs = useMemo(() => {
     new Date((row.clockIn ?? row.clockOut)!).getTime();
 
   // Newest intervals first
-  return result.sort((a, b) => rowTime(b) - rowTime(a));
-}, [logs, planning]);
+  // Only the work days asked for: the extra day loaded at the end is there
+  // for the night clock-outs of the last day (an unreadable punch stays shown)
+  const shown = result.filter(
+    (row) => !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || (row.date >= fromDate && row.date <= toDate)
+  );
+
+  return shown.sort((a, b) => rowTime(b) - rowTime(a));
+}, [logs, planning, fromDate, toDate]);
 
 
 useEffect(() => {
