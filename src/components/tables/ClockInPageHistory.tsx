@@ -25,6 +25,8 @@ interface AttendanceLog {
   timestamp: string;
   deviceLogId?: string;
   processed?: boolean;
+  /** "in" or "out" when a manager said so; null for the machine's punches */
+  punchType?: "in" | "out" | null;
 
   // Employee information returned by backend
   employeeNumber?: string | number;
@@ -307,9 +309,18 @@ const addPunchInFlight = useRef(false);
 
   const [showAddModal, setShowAddModal] = useState(false);
 
-const [newPunch, setNewPunch] = useState({
+const [newPunch, setNewPunch] = useState<{
+  deviceUserId: string;
+  timestamp: string;
+  /** What the manager says this punch is: never guessed from the planning */
+  punchType: "in" | "out";
+  consomation: number;
+  penalty: number;
+  bonus: number;
+}>({
   deviceUserId: "",
   timestamp: "",
+  punchType: "in",
   consomation: 0,
   penalty: 0,
   bonus: 0,
@@ -328,6 +339,8 @@ const [loadingEmployees, setLoadingEmployees] = useState(false);
   logId: string | null;
   value: string;
   mode: "edit" | "add-clock-out" | "add-clock-in";
+  /** The column the manager edits: the punch keeps that role */
+  punchType?: "in" | "out";
   clockInLogId?: string;
   /** For a missing clock-in: the clock-out it goes with. */
   clockOutLogId?: string;
@@ -803,6 +816,7 @@ if (Number.isNaN(timestamp.getTime())) {
           deviceUserId: employeeNumber,
           timestamp: timestamp.toISOString(),
           processed: false,
+          punchType: newPunch.punchType,
         }),
       }
     );
@@ -1116,6 +1130,7 @@ if (shift && clockOut && clockOut !== "—") {
     setNewPunch({
       deviceUserId: "",
       timestamp: "",
+      punchType: "in",
       consomation: 0,
       penalty: 0,
       bonus: 0,
@@ -1149,6 +1164,10 @@ const saveEditedPunch = async () => {
   if (!editingPunch) return;
 
   const { logId, value, mode } = editingPunch;
+  // What the manager is entering: a clock-in or a clock-out, as they chose
+  const punchType =
+    editingPunch.punchType ??
+    (mode === "add-clock-in" ? "in" : mode === "add-clock-out" ? "out" : undefined);
 
   if (!value) {
     toast.warning("Enter a time.");
@@ -1219,11 +1238,12 @@ if (
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           mode === "edit"
-            ? { timestamp }
+            ? { timestamp, ...(punchType ? { punchType } : {}) }
             : {
                 deviceUserId: employeeNumber,
                 timestamp,
                 processed: false,
+                punchType,
               }
         ),
       }
@@ -1858,6 +1878,8 @@ onClick={() => {
   logId: rawLog._id!,
   value: formatTime(rawLog.timestamp),
   mode: "edit",
+  // Edited in the Clock in column: it is a clock-in (a punch left out stays as it was)
+  punchType: log.extra ? undefined : "in",
   workDate: log.date,
 });
       }}
@@ -1942,6 +1964,8 @@ onClick={() => {
             logId: rawLog._id,
             value: formatTime(rawLog.timestamp),
             mode: "edit",
+            // Edited in the Clock out column: it is a clock-out
+            punchType: "out",
             workDate: log.date,
           });
         }}
@@ -2162,6 +2186,32 @@ onClick={() => {
     ))}
   </select>
 </div>
+
+              {/* CLOCK IN OR CLOCK OUT: the manager says, nothing is guessed */}
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-600">
+                  {t("Type")}
+                </label>
+                <div className="flex gap-2">
+                  {(["in", "out"] as const).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setNewPunch((p) => ({ ...p, punchType: type }))}
+                      aria-pressed={newPunch.punchType === type}
+                      className={`rounded-lg border px-3 py-2 text-sm ${
+                        newPunch.punchType === type
+                          ? type === "in"
+                            ? "border-green-500 bg-green-50 text-green-700"
+                            : "border-blue-500 bg-blue-50 text-blue-700"
+                          : "border-gray-300 bg-white text-gray-700"
+                      }`}
+                    >
+                      {t(type === "in" ? "Clock in" : "Clock out")}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               {/* DATE/TIME */}
               <div>

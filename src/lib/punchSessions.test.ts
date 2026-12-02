@@ -235,3 +235,38 @@ describe("plannedShiftsByEmployee", () => {
     expect(map.get("1")?.[0].workDate).toBe("2026-03-10");
   });
 });
+
+describe("groupPunchesIntoSessions – punches typed by a manager", () => {
+  const typed = (local: string, punchType: "in" | "out") => ({ ...p(local), punchType });
+
+  it("keeps a lone clock-in typed by the manager, even after the shift", () => {
+    // Untyped, 16:50 on an 08:00 → 17:00 shift would be read as the clock-out
+    const sessions = groupPunchesIntoSessions([typed("2026-03-10 16:50", "in")], [day("2026-03-10")], {
+      now: at("2026-03-11 09:00"),
+    });
+    expect(show(sessions)).toEqual(["2026-03-10 16:50→-- [missing clockOut]"]);
+  });
+
+  it("keeps a lone clock-out typed by the manager, even while the shift runs", () => {
+    const sessions = groupPunchesIntoSessions([typed("2026-03-10 09:00", "out")], [day("2026-03-10")], {
+      now: at("2026-03-10 10:00"),
+    });
+    expect(show(sessions)).toEqual(["2026-03-10 --→09:00 [missing clockIn] [open]"]);
+  });
+
+  it("pairs by type, not by order", () => {
+    const sessions = groupPunchesIntoSessions(
+      [typed("2026-03-10 08:00", "in"), typed("2026-03-10 12:00", "in"), p("2026-03-10 17:00")],
+      [day("2026-03-10")],
+      { now: at("2026-03-11 09:00") }
+    );
+    expect(show(sessions)).toEqual(["2026-03-10 08:00→-- 12:00→17:00"]);
+  });
+
+  it("never leaves out a typed punch as a double scan", () => {
+    const sessions = groupPunchesIntoSessions([p("2026-03-10 08:00"), typed("2026-03-10 08:02", "out")], [], {
+      now: at("2026-03-11 09:00"),
+    });
+    expect(show(sessions)).toEqual(["2026-03-10 08:00→08:02"]);
+  });
+});

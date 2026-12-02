@@ -199,12 +199,14 @@ async function pickTime(user: User, scope: HTMLElement, hhmm: string) {
   await user.selectOptions(within(scope).getByLabelText("Minute"), m);
 }
 
-async function addPunch(user: User, empNumber: string, date: string, time: string) {
+/** Adds a punch from the modal: a clock-in unless the manager picks "Clock out". */
+async function addPunch(user: User, empNumber: string, date: string, time: string, type: "in" | "out" = "in") {
   await user.click(screen.getByRole("button", { name: "Add clock-in" }));
   await waitFor(() => expect(employeeSelect()).toBeEnabled());
   await user.selectOptions(employeeSelect(), empNumber);
   fireEvent.change(dateInputs()[2], { target: { value: date } });
   const modal = screen.getByRole("heading", { name: "Add a clock-in" }).parentElement!.parentElement!;
+  if (type === "out") await user.click(within(modal).getByRole("button", { name: "Clock out" }));
   await pickTime(user, modal, time);
   return modal;
 }
@@ -534,7 +536,7 @@ describe("ClockInPageHistory – adding a clock-in", () => {
     expect(await screen.findByText("Clock-in added. Worked hours will be calculated after the clock-out.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Add a clock-in" })).not.toBeInTheDocument();
     expect(writes("/attendance")).toEqual([
-      expect.objectContaining({ method: "POST", body: { deviceUserId: "101", timestamp: "2026-03-09T07:10:00.000Z", processed: false } }),
+      expect.objectContaining({ method: "POST", body: { deviceUserId: "101", timestamp: "2026-03-09T07:10:00.000Z", processed: false, punchType: "in" } }),
     ]);
     expect(requests.some((r) => r.url === "/attendance/device-logs?from=2026-03-08&to=2026-03-10")).toBe(true);
     expect(worktimeWrite()).toEqual({
@@ -564,7 +566,7 @@ describe("ClockInPageHistory – adding a clock-in", () => {
     db.shifts = [snakeShift("08:00", "16:00")];
     db.logs = [punch(ali, "2026-03-09 08:20")];
     const { user } = await renderHistory();
-    await addPunch(user, "101", "2026-03-09", "17:00");
+    await addPunch(user, "101", "2026-03-09", "17:00", "out");
     await user.type(modalField("Penalty"), "200");
     await user.type(modalField("Bonus"), "50");
     await user.click(screen.getByRole("button", { name: "Add" }));
@@ -586,7 +588,7 @@ describe("ClockInPageHistory – adding a clock-in", () => {
     db.shifts = [snakeShift("18:00", "02:00")];
     db.logs = [punch(ali, "2026-03-09 18:05")];
     const { user } = await renderHistory();
-    await addPunch(user, "101", "2026-03-09", "23:30");
+    await addPunch(user, "101", "2026-03-09", "23:30", "out");
     await user.click(screen.getByRole("button", { name: "Add" }));
     await screen.findByText(/Clock-in added/);
     expect(worktimeWrite().body).toMatchObject({ work_hours: "05:25", late_minutes: "5", overtime_minutes: "0" });
@@ -678,7 +680,7 @@ describe("ClockInPageHistory – adding a clock-in", () => {
   it("doesn't count a break between two periods as worked time", async () => {
     db.logs = [punch(ali, "2026-03-09 17:00"), punch(ali, "2026-03-09 18:00"), punch(ali, "2026-03-09 18:10")];
     const { user } = await renderHistory();
-    await addPunch(user, "101", "2026-03-09", "19:10");
+    await addPunch(user, "101", "2026-03-09", "19:10", "out");
     await user.click(screen.getByRole("button", { name: "Add" }));
     await screen.findByText(/Clock-in added/);
     // the example in worktime.api.ts: 17:00→18:00 + 18:10→19:10 = 02:00
@@ -779,7 +781,7 @@ describe("ClockInPageHistory – editing a punch", () => {
     expect(await screen.findByText("Worked 07:30, late 60 min, overtime 30 min.")).toBeInTheDocument();
     expect(screen.getByText("Clock-in updated")).toBeInTheDocument();
     expect(writes("/attendance")).toEqual([
-      expect.objectContaining({ method: "PATCH", url: "/attendance/device-logs/L1", body: { timestamp: "2026-03-09T08:00:00.000Z" } }),
+      expect.objectContaining({ method: "PATCH", url: "/attendance/device-logs/L1", body: { timestamp: "2026-03-09T08:00:00.000Z", punchType: "in" } }),
     ]);
     expect(worktimeWrite()).toEqual({
       method: "PUT",
@@ -848,7 +850,7 @@ describe("ClockInPageHistory – editing a punch", () => {
     await user.click(within(row).getByRole("button", { name: "✓" }));
     expect(await screen.findByText("Clock-out added")).toBeInTheDocument();
     expect(writes("/attendance")).toEqual([
-      expect.objectContaining({ method: "POST", body: { deviceUserId: "102", timestamp: "2026-03-09T16:00:00.000Z", processed: false } }),
+      expect.objectContaining({ method: "POST", body: { deviceUserId: "102", timestamp: "2026-03-09T16:00:00.000Z", processed: false, punchType: "out" } }),
     ]);
     expect(worktimeWrite().body).toMatchObject({ emp_id: 102, clock_in: "09:00", clock_out: "17:00", work_hours: "08:00" });
   });
@@ -1016,7 +1018,7 @@ describe("ClockInPageHistory – sessions on the planned shifts", () => {
 
     expect(await screen.findByText("Clock-in added")).toBeInTheDocument();
     expect(writes("/attendance")).toEqual([
-      expect.objectContaining({ method: "POST", body: { deviceUserId: "101", timestamp: at("2026-03-07 16:00"), processed: false } }),
+      expect.objectContaining({ method: "POST", body: { deviceUserId: "101", timestamp: at("2026-03-07 16:00"), processed: false, punchType: "in" } }),
     ]);
     expect(worktimeWrite().body).toMatchObject({
       emp_id: 101,
@@ -1050,7 +1052,7 @@ describe("ClockInPageHistory – sessions on the planned shifts", () => {
   it("saves a lone clock-out without inventing a clock-in", async () => {
     db.logs = [];
     const { user } = await renderHistory();
-    await addPunch(user, "101", "2026-03-08", "00:34");
+    await addPunch(user, "101", "2026-03-08", "00:34", "out");
     await user.click(screen.getByRole("button", { name: "Add" }));
     await waitFor(() => expect(writes("/worktime")).toHaveLength(1));
     expect(worktimeWrite().body).toMatchObject({ work_date: "2026-03-07", clock_in: null, clock_out: "00:34", shift_id: "s3" });
