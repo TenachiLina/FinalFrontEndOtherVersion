@@ -42,6 +42,19 @@ export interface PayrollRow {
   netToPay?: number;
   /** The manager's amount in force, null when the calculated net is paid */
   adjustment?: NetAdjustment | null;
+  /** When the salary was given, null when it wasn't (yet) */
+  payment?: SalaryPayment | null;
+}
+
+/** A mark that an employee's salary for a period was given (or, paidOn null, taken back). Kept forever. */
+export interface SalaryPayment {
+  id: string;
+  /** The day it was given ("YYYY-MM-DD"), or null: marked as not given */
+  paidOn: string | null;
+  /** The net to pay when it was marked */
+  amount: number;
+  by: string | null;
+  at: string | null;
 }
 
 /** A manager's decision on an employee's net to pay for a period. Kept forever: see GET /payroll/adjustments. */
@@ -72,6 +85,9 @@ export interface PayrollTotals {
   netToPay?: number;
   /** Employees whose net to pay was set by a manager */
   adjustedCount?: number;
+  /** Salaries marked as given, and their amount */
+  paidCount?: number;
+  paidAmount?: number;
   absences: number;
   lateMinutes: number;
   lateDays: number;
@@ -180,6 +196,30 @@ export async function saveNetAdjustment(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ start: range.start, end: range.end, empId, amount, reason }),
+  });
+  await ensureOk(res);
+  return res.json();
+}
+
+/** Every time the employee's salary for the period was marked as given (or not), newest first. */
+export async function fetchSalaryPayments(range: DateRange, empId: number | string): Promise<SalaryPayment[]> {
+  const params = new URLSearchParams({ start: range.start, end: range.end, empId: String(empId) });
+  const res = await fetch(`${API_BASE_URL}/payroll/payments?${params}`);
+  await ensureOk(res);
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
+/** Marks the salary for the period as given on `paidOn` ("YYYY-MM-DD"), or as not given with null. */
+export async function saveSalaryPayment(
+  range: DateRange,
+  empId: number | string,
+  paidOn: string | null
+): Promise<{ payment: SalaryPayment; history: SalaryPayment[] }> {
+  const res = await fetch(`${API_BASE_URL}/payroll/payments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ start: range.start, end: range.end, empId, paidOn }),
   });
   await ensureOk(res);
   return res.json();

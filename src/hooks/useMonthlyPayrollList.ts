@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { DateRange } from "@/components/reporting/types";
 import { getThisMonthRange } from "@/lib/reporting";
-import { fetchPayrollPeriod, PayrollRow, NetAdjustment } from "@/lib/payrollApi";
+import { fetchPayrollPeriod, PayrollRow, NetAdjustment, SalaryPayment } from "@/lib/payrollApi";
 import { friendlyError } from "@/lib/errors";
 import { locale } from "@/lib/i18n";
 
@@ -23,6 +23,8 @@ export interface MonthlyPayrollRow {
   netToPay: number;
   /** The manager's amount in force, or null */
   adjustment: NetAdjustment | null;
+  /** When the salary was given, or null */
+  payment: SalaryPayment | null;
   absences: number;
 }
 
@@ -87,6 +89,7 @@ export function useMonthlyPayrollList(initialRange?: DateRange) {
           net: l.net,
           netToPay: l.netToPay ?? l.net,
           adjustment: l.adjustment ?? null,
+          payment: l.payment ?? null,
           absences: l.absences,
         })),
     [lines, search]

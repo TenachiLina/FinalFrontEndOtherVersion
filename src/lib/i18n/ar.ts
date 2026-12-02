@@ -1281,6 +1281,7 @@ const ar: Record<string, string> = {
   "Open the payroll": "فتح الرواتب",
   "Gross": "الإجمالي",
   "Net to pay": "الصافي للدفع",
+  "{hours} worked by {count} employees.": "{hours} عمل لـ {count} موظفين.",
   "{hours} hours worked by {count} employees.": "{hours} ساعة عمل لـ {count} موظفين.",
   "Waiting for you": "في انتظاركم",
   "1 correction request from an employee is waiting for an answer.": "طلب تصحيح واحد من موظف ينتظر ردًّا.",
@@ -1302,6 +1303,18 @@ const ar: Record<string, string> = {
   "Change the net to pay of {name}": "تعديل الصافي المستحق لـ {name}",
   "Change the net to pay": "تعديل الصافي المستحق",
   "Changed a net to pay": "عدّل صافيًا مستحقًا",
+  // Salary given (Monthly Payroll)
+  "Salary given": "تم تسليم الراتب",
+  "Salaries given": "الرواتب المسلّمة",
+  "Date given": "تاريخ التسليم",
+  "Given on {day} ({amount})": "سُلّم في {day} ({amount})",
+  "Marked as not given": "عُلّم كغير مسلّم",
+  "Not given yet.": "لم يُسلَّم بعد.",
+  "Mark as given": "تعليم كمسلّم",
+  "Couldn't save the payment": "تعذّر حفظ الدفع",
+  "Given on {day}": "سُلّم في {day}",
+  "Mark the salary of {name} as given": "تعليم راتب {name} كمسلّم",
+  "Marked a salary as given": "علّم راتبًا كمسلّم",
 };
 
 export default ar;

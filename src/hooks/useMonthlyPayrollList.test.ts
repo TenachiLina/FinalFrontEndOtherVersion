@@ -74,17 +74,17 @@ describe("useMonthlyPayrollList", () => {
       {
         // 23.5 h × 200 = 4700; net = 4700 − 150 − 300 − 1500 + 250 = 3000
         empId: 101, firstName: "Amine", lastName: "Kaci", baseSalary: 41600, hourlyRate: 200,
-        hours: 23.5, brut: 4700, penalties: 150, consommation: 300, advancesDeducted: 1500, bonuses: 250, net: 3000, netToPay: 3000, adjustment: null, absences: 1,
+        hours: 23.5, brut: 4700, penalties: 150, consommation: 300, advancesDeducted: 1500, bonuses: 250, net: 3000, netToPay: 3000, adjustment: null, payment: null, absences: 1,
       },
       {
         // 10.5 h × 100 = 1050; net = 1050 − 100 − 200 = 750
         empId: 102, firstName: "Sara", lastName: "Bel", baseSalary: 20800, hourlyRate: 100,
-        hours: 10.5, brut: 1050, penalties: 0, consommation: 100, advancesDeducted: 200, bonuses: 0, net: 750, netToPay: 750, adjustment: null, absences: 0,
+        hours: 10.5, brut: 1050, penalties: 0, consommation: 100, advancesDeducted: 200, bonuses: 0, net: 750, netToPay: 750, adjustment: null, payment: null, absences: 0,
       },
       {
         // not scheduled, but worked: 8 h × 125 = 1000 (BUG-506)
         empId: 103, firstName: "Nadia", lastName: "Ouali", baseSalary: 26000, hourlyRate: 125,
-        hours: 8, brut: 1000, penalties: 0, consommation: 0, advancesDeducted: 0, bonuses: 0, net: 1000, netToPay: 1000, adjustment: null, absences: 0,
+        hours: 8, brut: 1000, penalties: 0, consommation: 0, advancesDeducted: 0, bonuses: 0, net: 1000, netToPay: 1000, adjustment: null, payment: null, absences: 0,
       },
     ]);
   });

@@ -1281,6 +1281,7 @@ const fr: Record<string, string> = {
   "Open the payroll": "Ouvrir la paie",
   "Gross": "Brut",
   "Net to pay": "Net à payer",
+  "{hours} worked by {count} employees.": "{hours} travaillées par {count} employés.",
   "{hours} hours worked by {count} employees.": "{hours} heures travaillées par {count} employés.",
   "Waiting for you": "En attente de votre réponse",
   "1 correction request from an employee is waiting for an answer.": "1 demande de correction d'un employé attend une réponse.",
@@ -1302,6 +1303,18 @@ const fr: Record<string, string> = {
   "Change the net to pay of {name}": "Modifier le net à payer de {name}",
   "Change the net to pay": "Modifier le net à payer",
   "Changed a net to pay": "A modifié un net à payer",
+  // Salary given (Monthly Payroll)
+  "Salary given": "Salaire remis",
+  "Salaries given": "Salaires remis",
+  "Date given": "Date de remise",
+  "Given on {day} ({amount})": "Remis le {day} ({amount})",
+  "Marked as not given": "Marqué comme non remis",
+  "Not given yet.": "Pas encore remis.",
+  "Mark as given": "Marquer comme remis",
+  "Couldn't save the payment": "Impossible d'enregistrer le paiement",
+  "Given on {day}": "Remis le {day}",
+  "Mark the salary of {name} as given": "Marquer le salaire de {name} comme remis",
+  "Marked a salary as given": "A marqué un salaire comme remis",
 };
 
 export default fr;

@@ -6,6 +6,7 @@ import { Table, TableHeader, TableBody, TableRow, TableCell } from "../ui/table"
 import RangePicker from "./RangePicker";
 import MonthClosingBar from "./MonthClosingBar";
 import NetToPayModal from "./NetToPayModal";
+import SalaryPaidModal, { shortDay } from "./SalaryPaidModal";
 import { wholeMonthOf } from "@/lib/payrollApi";
 import { useMonthlyPayrollList, MonthlyPayrollRow } from "@/hooks/useMonthlyPayrollList";
 import { readRange, rangeQuery } from "@/lib/rangeParams";
@@ -13,6 +14,7 @@ import { readRange, rangeQuery } from "@/lib/rangeParams";
 import { currency } from "@/lib/payrollConfig";
 import LoadError from "@/components/ui/feedback/LoadError";
 import { t } from "@/lib/i18n";
+import { formatHours } from "@/lib/hours";
 const sumBy = (rows: MonthlyPayrollRow[], pick: (r: MonthlyPayrollRow) => unknown): number =>
   rows.reduce((acc, r) => acc + (Number(pick(r)) || 0), 0);
 
@@ -23,6 +25,9 @@ const MonthlyPayrollContent: React.FC = () => {
     useMonthlyPayrollList(readRange(params));
   // The employee whose net to pay is being changed
   const [editing, setEditing] = useState<MonthlyPayrollRow | null>(null);
+  // The employee whose salary is being marked as given
+  const [paying, setPaying] = useState<MonthlyPayrollRow | null>(null);
+  const paidCount = payrollRows.filter((r) => r.payment).length;
 
   const closingMonth = wholeMonthOf(range);
 
@@ -37,6 +42,7 @@ const MonthlyPayrollContent: React.FC = () => {
     "Total Bonuses",
     `Gross Salary ${monthLabel}`,
     `Net Salary ${monthLabel}`,
+    "Salary given",
     "",
   ];
 
@@ -79,6 +85,7 @@ const MonthlyPayrollContent: React.FC = () => {
           <TotalPill label="Total Gross" value={`${totals.totalBrut} ${currency()}`} />
           <TotalPill label="Total Advances" value={`${totals.totalAdvances} ${currency()}`} negative />
           <TotalPill label="Total Net Payout" value={`${totals.totalNet} ${currency()}`} highlight />
+          <TotalPill label="Salaries given" value={`${paidCount} / ${payrollRows.length}`} />
         </div>
       </div>
 
@@ -121,7 +128,7 @@ const MonthlyPayrollContent: React.FC = () => {
                     <TableCell className="whitespace-nowrap p-3 text-center text-sm text-gray-600 dark:text-gray-400">
                       {r.hourlyRate.toFixed(2)} {currency()}/h
                     </TableCell>
-                    <TableCell className="whitespace-nowrap p-3 text-center text-sm text-gray-600 dark:text-gray-400">{r.hours} h</TableCell>
+                    <TableCell className="whitespace-nowrap p-3 text-center text-sm text-gray-600 dark:text-gray-400">{formatHours(r.hours)}</TableCell>
                     <TableCell className="whitespace-nowrap p-3 text-center text-sm text-red-500">{r.advancesDeducted.toFixed(2)} {currency()}</TableCell>
                     <TableCell className="whitespace-nowrap p-3 text-center text-sm text-red-500">{r.consommation.toFixed(2)} {currency()}</TableCell>
                     <TableCell className="whitespace-nowrap p-3 text-center text-sm text-red-500">{r.penalties.toFixed(2)} {currency()}</TableCell>
@@ -168,6 +175,28 @@ const MonthlyPayrollContent: React.FC = () => {
                         )}
                       </div>
                     </TableCell>
+                    {/* Whether the salary was given, and when: can be marked after the month is closed */}
+                    <TableCell className="whitespace-nowrap p-3 text-center text-sm">
+                      {r.payment?.paidOn ? (
+                        <button
+                          type="button"
+                          onClick={() => setPaying(r)}
+                          title={[r.payment.by, r.payment.at && new Date(r.payment.at).toLocaleString()].filter(Boolean).join(" · ")}
+                          className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 hover:ring-2 hover:ring-green-300 dark:bg-green-500/15 dark:text-green-400"
+                        >
+                          {t("Given on {day}", { day: shortDay(r.payment.paidOn) })}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setPaying(r)}
+                          aria-label={t("Mark the salary of {name} as given", { name: `${r.firstName} ${r.lastName}` })}
+                          className="rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.03]"
+                        >
+                          {t("Not given")}
+                        </button>
+                      )}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap p-3 text-right">
                       <Link
                         href={`/reporting/employee/${r.empId}?tab=payroll&${rangeQuery(range)}&from=monthly-payroll`}
@@ -189,7 +218,7 @@ const MonthlyPayrollContent: React.FC = () => {
                   </TableCell>
                   <TableCell className="whitespace-nowrap p-3 text-center text-sm text-gray-400">—</TableCell>
                   <TableCell className="whitespace-nowrap p-3 text-center text-sm font-bold text-gray-800 dark:text-white">
-                    {Number(colTotals.hours.toFixed(2))} h
+                    {formatHours(colTotals.hours)}
                   </TableCell>
                   <TableCell className="whitespace-nowrap p-3 text-center text-sm font-bold text-red-500">
                     {colTotals.advances.toFixed(2)} {currency()}
@@ -209,12 +238,16 @@ const MonthlyPayrollContent: React.FC = () => {
                   <TableCell className="whitespace-nowrap p-3 text-center text-sm font-bold text-green-600 dark:text-green-400">
                     {colTotals.net.toFixed(2)} {currency()}
                   </TableCell>
+                  <TableCell className="whitespace-nowrap p-3 text-center text-sm font-bold text-gray-800 dark:text-white">
+                    {paidCount} / {payrollRows.length}
+                  </TableCell>
                   <TableCell className="p-3">{null}</TableCell>
                 </TableRow>
               </>
             ) : (
               <TableRow key="empty">
                 <TableCell className="p-6 text-center text-sm text-gray-400">{t("No employees found")}</TableCell>
+                <TableCell className="p-6">{null}</TableCell>
                 <TableCell className="p-6">{null}</TableCell>
                 <TableCell className="p-6">{null}</TableCell>
                 <TableCell className="p-6">{null}</TableCell>
@@ -232,6 +265,19 @@ const MonthlyPayrollContent: React.FC = () => {
       </div>
 
       <p className="text-xs text-gray-400">{t("Scroll the table right to see all columns — employee names stay fixed in place.")}</p>
+
+      {paying && (
+        <SalaryPaidModal
+          isOpen
+          onClose={() => setPaying(null)}
+          onSaved={reload}
+          range={range}
+          empId={paying.empId}
+          employeeName={`${paying.firstName} ${paying.lastName}`}
+          netToPay={paying.netToPay}
+          payment={paying.payment}
+        />
+      )}
 
       {editing && (
         <NetToPayModal

@@ -62,10 +62,10 @@ describe("MonthlyPayrollView", () => {
     expect(screen.getByRole("columnheader", { name: "Net Salary March 2026" })).toBeInTheDocument();
     expect(tableBody()).toEqual([
       // 23.5 h × 200 = 4700; net = 4700 − 150 − 300 − 1500 + 250 = 3000
-      ["Amine Kaci", "41600.00 DA", "200.00 DA/h", "23.5 h", "1500.00 DA", "300.00 DA", "150.00 DA", "250.00 DA", "4700.00 DA", "3000.00 DA✎", "Details"],
+      ["Amine Kaci", "41600.00 DA", "200.00 DA/h", "23h30", "1500.00 DA", "300.00 DA", "150.00 DA", "250.00 DA", "4700.00 DA", "3000.00 DA✎", "Not given", "Details"],
       // 10.5 h × 100 = 1050; net = 1050 − 100 − 200 = 750
-      ["Sara Bel", "20800.00 DA", "100.00 DA/h", "10.5 h", "200.00 DA", "100.00 DA", "0.00 DA", "0.00 DA", "1050.00 DA", "750.00 DA✎", "Details"],
-      ["Total", "62400.00 DA", "—", "34 h", "1700.00 DA", "400.00 DA", "150.00 DA", "250.00 DA", "5750.00 DA", "3750.00 DA", ""],
+      ["Sara Bel", "20800.00 DA", "100.00 DA/h", "10h30", "200.00 DA", "100.00 DA", "0.00 DA", "0.00 DA", "1050.00 DA", "750.00 DA✎", "Not given", "Details"],
+      ["Total", "62400.00 DA", "—", "34h00", "1700.00 DA", "400.00 DA", "150.00 DA", "250.00 DA", "5750.00 DA", "3750.00 DA", "0 / 2", ""],
     ]);
   });
 
@@ -186,7 +186,7 @@ describe("MonthlyPayrollView", () => {
         rawRow({ emp_id: 102, work_date: "2026-03-09", work_hours: "00:12:00" }),
       ],
     });
-    expect(tableBody().at(-1)![3]).toBe("0.3 h");
+    expect(tableBody().at(-1)![3]).toBe("0h18");
   });
 });
 
@@ -290,5 +290,80 @@ describe("MonthlyPayrollView – net to pay", () => {
     renderWithProviders(<MonthlyPayrollView />, { url: "/reporting/monthly-payroll" });
     await screen.findByText("Amine Kaci");
     expect(screen.queryByRole("button", { name: /Change the net to pay/ })).toBeNull();
+  });
+});
+
+// Whether each salary was given, and on which day (today unless changed)
+describe("MonthlyPayrollView – salary given", () => {
+  type Mark = { id: string; empId: string; paidOn: string | null; amount: number; by: string; at: string };
+
+  function mockPayments(closed = false) {
+    const marks: Mark[] = [];
+    const posts: Record<string, unknown>[] = [];
+    mockReportingApi(MARCH);
+    server.use(
+      http.get(`${API}/payroll/period`, ({ request }) => {
+        const q = new URL(request.url).searchParams;
+        const period = serverPayroll(MARCH, q.get("start") ?? "", q.get("end") ?? "", q.get("empId"));
+        const rows = period.rows.map((r: { empId: number | string; net: number }) => {
+          const latest = marks.filter((m) => m.empId === String(r.empId)).at(-1);
+          return { ...r, netToPay: r.net, payment: latest && latest.paidOn ? latest : null };
+        });
+        return HttpResponse.json({ ...period, rows, closed });
+      }),
+      http.get(`${API}/payroll/payments`, ({ request }) => {
+        const empId = new URL(request.url).searchParams.get("empId");
+        return HttpResponse.json(marks.filter((m) => m.empId === empId).slice().reverse());
+      }),
+      http.post(`${API}/payroll/payments`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        posts.push(body);
+        const m: Mark = {
+          id: String(marks.length + 1),
+          empId: String(body.empId),
+          paidOn: (body.paidOn as string | null) ?? null,
+          amount: String(body.empId) === "101" ? 3000 : 750,
+          by: "Nadia Admin",
+          at: "2026-03-31T09:00:00.000Z",
+        };
+        marks.push(m);
+        return HttpResponse.json({ payment: m, history: marks.slice().reverse() }, { status: 201 });
+      })
+    );
+    return { posts };
+  }
+
+  it("marks a salary as given today unless another day is picked", async () => {
+    const { posts } = mockPayments();
+    const { user } = renderWithProviders(<MonthlyPayrollView />, { url: "/reporting/monthly-payroll" });
+    await user.click(await screen.findByRole("button", { name: "Mark the salary of Amine Kaci as given" }));
+    expect(await screen.findByRole("heading", { name: "Salary given" })).toBeInTheDocument();
+    expect(screen.getByText("Not given yet.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Mark as given" }));
+
+    await waitFor(() => expect(tableBody()[0][10]).toBe("Given on 11/03/2026"));
+    expect(posts).toEqual([{ start: "2026-03-01", end: "2026-03-31", empId: 101, paidOn: "2026-03-11" }]);
+    expect(pill("Salaries given")).toBe("1 / 2");
+    expect(tableBody().at(-1)![10]).toBe("1 / 2");
+  });
+
+  it("lists every mark and can take it back", async () => {
+    const { posts } = mockPayments();
+    const { user } = renderWithProviders(<MonthlyPayrollView />, { url: "/reporting/monthly-payroll" });
+    await user.click(await screen.findByRole("button", { name: "Mark the salary of Sara Bel as given" }));
+    await user.click(await screen.findByRole("button", { name: "Mark as given" }));
+    await user.click(await screen.findByRole("button", { name: "Given on 11/03/2026" }));
+    expect(await screen.findByText("Given on 11/03/2026 (750.00 DA)")).toBeInTheDocument();
+    expect(screen.getByText(/Nadia Admin/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Not given" }));
+
+    await waitFor(() => expect(tableBody()[1][10]).toBe("Not given"));
+    expect(posts.at(-1)).toMatchObject({ empId: 102, paidOn: null });
+  });
+
+  it("can still be marked in a closed month", async () => {
+    mockPayments(true);
+    renderWithProviders(<MonthlyPayrollView />, { url: "/reporting/monthly-payroll" });
+    expect(await screen.findByRole("button", { name: "Mark the salary of Amine Kaci as given" })).toBeInTheDocument();
   });
 });
