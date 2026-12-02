@@ -1261,6 +1261,19 @@ if (
   timestamp = algiersTimestamp(addDays(rowDate, 1), value);
 }
 
+// A clock-out changed to a time earlier than its clock-in is after midnight:
+// 23:45 changed to 00:00 is the next day's 00:00, not the morning before
+if (mode === "edit" && punchType === "out") {
+  const clockIn = logs.find((item) => item._id === editingPunch.clockInLogId);
+  if (clockIn) {
+    const inDay = algiersDate(clockIn.timestamp);
+    timestamp = algiersTimestamp(inDay, value);
+    if (new Date(timestamp).getTime() <= new Date(clockIn.timestamp).getTime()) {
+      timestamp = algiersTimestamp(addDays(inDay, 1), value);
+    }
+  }
+}
+
 // A missing clock-in later than its clock-out was the day before
 if (
   mode === "add-clock-in" &&
@@ -2010,6 +2023,8 @@ onClick={() => {
             mode: "edit",
             // Edited in the Clock out column: it is a clock-out
             punchType: "out",
+            // Its clock-in: the new time is placed after it (see saveEditedPunch)
+            clockInLogId: log.inLog?._id,
             workDate: log.date,
           });
         }}

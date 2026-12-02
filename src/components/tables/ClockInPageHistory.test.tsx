@@ -1093,3 +1093,37 @@ describe("ClockInPageHistory – the last day of the period", () => {
     expect(table().some((r) => r.includes("11/03/2026"))).toBe(false);
   });
 });
+
+describe("ClockInPageHistory – changing a night's clock-out", () => {
+  beforeEach(() => {
+    db.shifts = [snakeShift("16:00", "02:00")];
+    db.planning = [planFor(ali, "2026-03-08"), planFor(ali, "2026-03-09")];
+  });
+
+  it("puts a clock-out changed from 23:45 to 00:00 after midnight, on the same row", async () => {
+    db.logs = [punch(ali, "2026-03-08 16:00"), punch(ali, "2026-03-08 23:45")];
+    const { user } = await renderHistory();
+    await user.click(screen.getByText("23:45"));
+    const row = rowWith("Zerrouki");
+    await pickTime(user, row, "00:00");
+    await user.click(within(row).getByRole("button", { name: "✓" }));
+
+    await waitFor(() => expect(table()).toEqual(["101 | Zerrouki | Ali | 08/03/2026 | 16:00 | 00:00 | Validated"]));
+    expect(writes("/attendance")).toEqual([
+      expect.objectContaining({ method: "PATCH", body: { timestamp: at("2026-03-09 00:00"), punchType: "out" } }),
+    ]);
+    expect(worktimeWrite().body).toMatchObject({ work_date: "2026-03-08", clock_in: "16:00", clock_out: "00:00", work_hours: "08:00" });
+  });
+
+  it("puts a clock-out changed from 00:34 to 23:50 back on the day of its clock-in", async () => {
+    db.logs = [punch(ali, "2026-03-08 16:00"), punch(ali, "2026-03-09 00:34")];
+    const { user } = await renderHistory();
+    await user.click(screen.getByText("00:34"));
+    const row = rowWith("Zerrouki");
+    await pickTime(user, row, "23:50");
+    await user.click(within(row).getByRole("button", { name: "✓" }));
+
+    await waitFor(() => expect(table()).toEqual(["101 | Zerrouki | Ali | 08/03/2026 | 16:00 | 23:50 | Validated"]));
+    expect(writes("/attendance")[0].body).toEqual({ timestamp: at("2026-03-08 23:50"), punchType: "out" });
+  });
+});
