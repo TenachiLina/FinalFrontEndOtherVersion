@@ -109,6 +109,7 @@ const ACTION_LABELS: Record<string, string> = {
   "subscription.payment": "Recorded a payment",
   "subscription.clear": "Removed a subscription",
   "payroll.closeMonth": "Closed a month",
+  "payroll.adjustNet": "Changed a net to pay",
   "payroll.reopenMonth": "Reopened a month",
   other: "Other change",
 };

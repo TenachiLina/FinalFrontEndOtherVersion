@@ -15,6 +15,7 @@ import {
   rawBonus,
   rawEmployee,
   rawRow,
+  serverPayroll,
   tableBody,
   clearFeedbackAfterEachTest,
   fixTodayInEachTest,
@@ -61,9 +62,9 @@ describe("MonthlyPayrollView", () => {
     expect(screen.getByRole("columnheader", { name: "Net Salary March 2026" })).toBeInTheDocument();
     expect(tableBody()).toEqual([
       // 23.5 h × 200 = 4700; net = 4700 − 150 − 300 − 1500 + 250 = 3000
-      ["Amine Kaci", "41600.00 DA", "200.00 DA/h", "23.5 h", "1500.00 DA", "300.00 DA", "150.00 DA", "250.00 DA", "4700.00 DA", "3000.00 DA", "Details"],
+      ["Amine Kaci", "41600.00 DA", "200.00 DA/h", "23.5 h", "1500.00 DA", "300.00 DA", "150.00 DA", "250.00 DA", "4700.00 DA", "3000.00 DA✎", "Details"],
       // 10.5 h × 100 = 1050; net = 1050 − 100 − 200 = 750
-      ["Sara Bel", "20800.00 DA", "100.00 DA/h", "10.5 h", "200.00 DA", "100.00 DA", "0.00 DA", "0.00 DA", "1050.00 DA", "750.00 DA", "Details"],
+      ["Sara Bel", "20800.00 DA", "100.00 DA/h", "10.5 h", "200.00 DA", "100.00 DA", "0.00 DA", "0.00 DA", "1050.00 DA", "750.00 DA✎", "Details"],
       ["Total", "62400.00 DA", "—", "34 h", "1700.00 DA", "400.00 DA", "150.00 DA", "250.00 DA", "5750.00 DA", "3750.00 DA", ""],
     ]);
   });
@@ -186,5 +187,108 @@ describe("MonthlyPayrollView", () => {
       ],
     });
     expect(tableBody().at(-1)![3]).toBe("0.3 h");
+  });
+});
+
+// The manager sets the exact net to pay; the calculated net and every change stay visible
+describe("MonthlyPayrollView – net to pay", () => {
+  type Saved = { id: string; empId: string; amount: number | null; calculatedNet: number; reason: string; by: string; at: string };
+
+  /** The real server's answers, with the managers' amounts stored and applied. */
+  function mockAdjustments(closed = false) {
+    const saved: Saved[] = [];
+    const posts: Record<string, unknown>[] = [];
+    mockReportingApi(MARCH);
+    server.use(
+      http.get(`${API}/payroll/period`, ({ request }) => {
+        const q = new URL(request.url).searchParams;
+        const period = serverPayroll(MARCH, q.get("start") ?? "", q.get("end") ?? "", q.get("empId"));
+        const rows = period.rows.map((r: { empId: number | string; net: number }) => {
+          const latest = saved.filter((a) => a.empId === String(r.empId)).at(-1);
+          const adjustment = latest && latest.amount !== null ? latest : null;
+          return { ...r, netToPay: adjustment ? adjustment.amount : r.net, adjustment };
+        });
+        return HttpResponse.json({ ...period, rows, closed });
+      }),
+      http.get(`${API}/payroll/adjustments`, ({ request }) => {
+        const empId = new URL(request.url).searchParams.get("empId");
+        return HttpResponse.json(saved.filter((a) => a.empId === empId).slice().reverse());
+      }),
+      http.post(`${API}/payroll/adjustments`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        posts.push(body);
+        const a: Saved = {
+          id: String(saved.length + 1),
+          empId: String(body.empId),
+          amount: body.amount as number | null,
+          calculatedNet: String(body.empId) === "101" ? 3000 : 750,
+          reason: String(body.reason ?? ""),
+          by: "Nadia Admin",
+          at: "2026-03-31T09:00:00.000Z",
+        };
+        saved.push(a);
+        return HttpResponse.json({ adjustment: a, history: saved.slice().reverse() }, { status: 201 });
+      })
+    );
+    return { saved, posts };
+  }
+
+  const openFor = async (user: { click: (el: Element) => Promise<void> }, name: string) => {
+    await user.click(await screen.findByRole("button", { name: `Change the net to pay of ${name}` }));
+    return screen.findByRole("heading", { name: "Net to pay" });
+  };
+
+  it("pays the amount the manager sets, and keeps the calculated net beside it", async () => {
+    const { posts } = mockAdjustments();
+    const { user } = renderWithProviders(<MonthlyPayrollView />, { url: "/reporting/monthly-payroll" });
+    await openFor(user, "Amine Kaci");
+    expect(screen.getByText("No changes yet: the calculated net is paid.")).toBeInTheDocument();
+    const amount = screen.getByLabelText(/Amount to pay/);
+    expect(amount).toHaveValue(3000);
+    await user.clear(amount);
+    await user.type(amount, "2950");
+    await user.type(screen.getByLabelText("Reason"), "Rounded down");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(tableBody()[0][9]).toBe("2950.00 DA3000.00 DAEdited✎"));
+    expect(posts).toEqual([{ start: "2026-03-01", end: "2026-03-31", empId: 101, amount: 2950, reason: "Rounded down" }]);
+    expect(pill("Total Net Payout")).toBe("3700.00 DA");
+    expect(tableBody().at(-1)![9]).toBe("3700.00 DA");
+  });
+
+  it("asks for a reason before saving", async () => {
+    const { posts } = mockAdjustments();
+    const { user } = renderWithProviders(<MonthlyPayrollView />, { url: "/reporting/monthly-payroll" });
+    await openFor(user, "Sara Bel");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Add a reason for this change.")).toBeInTheDocument();
+    expect(posts).toEqual([]);
+  });
+
+  it("lists every change and can go back to the calculated net", async () => {
+    const { posts } = mockAdjustments();
+    const { user } = renderWithProviders(<MonthlyPayrollView />, { url: "/reporting/monthly-payroll" });
+    await openFor(user, "Amine Kaci");
+    await user.clear(screen.getByLabelText(/Amount to pay/));
+    await user.type(screen.getByLabelText(/Amount to pay/), "2950");
+    await user.type(screen.getByLabelText("Reason"), "Rounded down");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Net to pay" })).toBeNull());
+
+    await openFor(user, "Amine Kaci");
+    expect(await screen.findByText("3000.00 DA → 2950.00 DA")).toBeInTheDocument();
+    expect(screen.getByText("Rounded down")).toBeInTheDocument();
+    expect(screen.getByText(/Nadia Admin/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Pay the calculated net" }));
+
+    await waitFor(() => expect(tableBody()[0][9]).toBe("3000.00 DA✎"));
+    expect(posts.at(-1)).toMatchObject({ empId: 101, amount: null });
+  });
+
+  it("can't be changed in a closed month", async () => {
+    mockAdjustments(true);
+    renderWithProviders(<MonthlyPayrollView />, { url: "/reporting/monthly-payroll" });
+    await screen.findByText("Amine Kaci");
+    expect(screen.queryByRole("button", { name: /Change the net to pay/ })).toBeNull();
   });
 });

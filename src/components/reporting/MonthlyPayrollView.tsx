@@ -1,10 +1,11 @@
 "use client";
-import React, { Suspense } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Table, TableHeader, TableBody, TableRow, TableCell } from "../ui/table";
 import RangePicker from "./RangePicker";
 import MonthClosingBar from "./MonthClosingBar";
+import NetToPayModal from "./NetToPayModal";
 import { wholeMonthOf } from "@/lib/payrollApi";
 import { useMonthlyPayrollList, MonthlyPayrollRow } from "@/hooks/useMonthlyPayrollList";
 import { readRange, rangeQuery } from "@/lib/rangeParams";
@@ -18,8 +19,10 @@ const sumBy = (rows: MonthlyPayrollRow[], pick: (r: MonthlyPayrollRow) => unknow
 const MonthlyPayrollContent: React.FC = () => {
   const params = useSearchParams();
   // When coming back from an employee's details, reopen the same month
-  const { range, setRange, payrollRows, totals, monthLabel, search, setSearch, loading, error } =
+  const { range, setRange, reload, closed, payrollRows, totals, monthLabel, search, setSearch, loading, error } =
     useMonthlyPayrollList(readRange(params));
+  // The employee whose net to pay is being changed
+  const [editing, setEditing] = useState<MonthlyPayrollRow | null>(null);
 
   const closingMonth = wholeMonthOf(range);
 
@@ -46,7 +49,8 @@ const MonthlyPayrollContent: React.FC = () => {
     penalties: sumBy(payrollRows, (r) => r.penalties),
     bonuses: sumBy(payrollRows, (r) => r.bonuses),
     brut: sumBy(payrollRows, (r) => r.brut),
-    net: sumBy(payrollRows, (r) => r.net),
+    // What is paid, the managers' amounts included
+    net: sumBy(payrollRows, (r) => r.netToPay),
   };
 
   return (
@@ -127,8 +131,42 @@ const MonthlyPayrollContent: React.FC = () => {
                     <TableCell className="whitespace-nowrap p-3 text-center text-sm font-medium text-gray-800 dark:text-white">
                       {r.brut.toFixed(2)} {currency()}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap p-3 text-center text-sm font-semibold text-green-600 dark:text-green-400">
-                      {r.net.toFixed(2)} {currency()}
+                    <TableCell className="whitespace-nowrap p-3 text-center text-sm">
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="flex flex-col items-center">
+                          <span className="font-semibold text-green-600 dark:text-green-400">
+                            {r.netToPay.toFixed(2)} {currency()}
+                          </span>
+                          {/* The calculated net stays visible next to the amount the manager set */}
+                          {r.adjustment && (
+                            <span
+                              className="text-xs text-gray-400 line-through"
+                              title={t("Calculated net")}
+                            >
+                              {r.net.toFixed(2)} {currency()}
+                            </span>
+                          )}
+                        </div>
+                        {r.adjustment && (
+                          <span
+                            className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"
+                            title={[r.adjustment.by, r.adjustment.reason].filter(Boolean).join(" · ")}
+                          >
+                            {t("Edited")}
+                          </span>
+                        )}
+                        {!closed && (
+                          <button
+                            type="button"
+                            onClick={() => setEditing(r)}
+                            aria-label={t("Change the net to pay of {name}", { name: `${r.firstName} ${r.lastName}` })}
+                            title={t("Change the net to pay")}
+                            className="rounded-md px-1.5 py-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/[0.05] dark:hover:text-gray-200"
+                          >
+                            ✎
+                          </button>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="whitespace-nowrap p-3 text-right">
                       <Link
@@ -194,6 +232,19 @@ const MonthlyPayrollContent: React.FC = () => {
       </div>
 
       <p className="text-xs text-gray-400">{t("Scroll the table right to see all columns — employee names stay fixed in place.")}</p>
+
+      {editing && (
+        <NetToPayModal
+          isOpen
+          onClose={() => setEditing(null)}
+          onSaved={reload}
+          range={range}
+          empId={editing.empId}
+          employeeName={`${editing.firstName} ${editing.lastName}`}
+          calculatedNet={editing.net}
+          adjustment={editing.adjustment}
+        />
+      )}
     </div>
   );
 };

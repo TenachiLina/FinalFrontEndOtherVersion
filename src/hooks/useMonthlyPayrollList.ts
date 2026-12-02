@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { DateRange } from "@/components/reporting/types";
 import { getThisMonthRange } from "@/lib/reporting";
-import { fetchPayrollPeriod, PayrollRow } from "@/lib/payrollApi";
+import { fetchPayrollPeriod, PayrollRow, NetAdjustment } from "@/lib/payrollApi";
 import { friendlyError } from "@/lib/errors";
 import { locale } from "@/lib/i18n";
 
@@ -17,7 +17,12 @@ export interface MonthlyPayrollRow {
   consommation: number;
   advancesDeducted: number;
   bonuses: number; // bonuses given in the month — added to net
+  /** The calculated net */
   net: number;
+  /** What is paid: the manager's amount when set, otherwise the calculated net */
+  netToPay: number;
+  /** The manager's amount in force, or null */
+  adjustment: NetAdjustment | null;
   absences: number;
 }
 
@@ -26,6 +31,8 @@ export function useMonthlyPayrollList(initialRange?: DateRange) {
   const [range, setRangeState] = useState<DateRange>(initialRange ?? getThisMonthRange());
   // The pay of each employee, calculated by the server (GET /payroll/period)
   const [lines, setLines] = useState<PayrollRow[]>([]);
+  // A closed month: its pay can't change
+  const [closed, setClosed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -41,6 +48,7 @@ export function useMonthlyPayrollList(initialRange?: DateRange) {
       const period = await fetchPayrollPeriod(r);
       if (reqId !== req.current) return; // outdated response → ignore
       setLines(period.rows);
+      setClosed(period.closed);
       setRangeState(r);
     } catch (err) {
       if (reqId !== req.current) return;
@@ -77,6 +85,8 @@ export function useMonthlyPayrollList(initialRange?: DateRange) {
           advancesDeducted: l.advances,
           bonuses: l.bonuses,
           net: l.net,
+          netToPay: l.netToPay ?? l.net,
+          adjustment: l.adjustment ?? null,
           absences: l.absences,
         })),
     [lines, search]
@@ -86,7 +96,8 @@ export function useMonthlyPayrollList(initialRange?: DateRange) {
   const totals = useMemo(
     () => ({
       totalBrut: payrollRows.reduce((sum, r) => sum + r.brut, 0).toFixed(2),
-      totalNet: payrollRows.reduce((sum, r) => sum + r.net, 0).toFixed(2),
+      // What is paid, the managers' amounts included
+      totalNet: payrollRows.reduce((sum, r) => sum + r.netToPay, 0).toFixed(2),
       totalAdvances: payrollRows.reduce((sum, r) => sum + r.advancesDeducted, 0).toFixed(2),
       totalBonuses: payrollRows.reduce((sum, r) => sum + r.bonuses, 0).toFixed(2),
     }),
@@ -103,6 +114,8 @@ export function useMonthlyPayrollList(initialRange?: DateRange) {
   return {
     range,
     setRange: load,
+    reload: () => load(range),
+    closed,
     payrollRows,
     totals,
     monthLabel,

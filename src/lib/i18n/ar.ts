@@ -1286,6 +1286,22 @@ const ar: Record<string, string> = {
   "1 correction request from an employee is waiting for an answer.": "طلب تصحيح واحد من موظف ينتظر ردًّا.",
   "{count} correction requests from employees are waiting for an answer.": "{count} طلبات تصحيح من الموظفين تنتظر ردًّا.",
   "Answer them": "الرد عليها",
+  // Net to pay set by a manager (Monthly Payroll)
+  "Calculated net": "الصافي المحسوب",
+  "Amount to pay": "المبلغ المدفوع",
+  "e.g. Rounded to a whole amount": "مثال: تقريب إلى مبلغ صحيح",
+  "Changes": "التعديلات",
+  "Back to the calculated net ({amount})": "العودة إلى الصافي المحسوب ({amount})",
+  "{from} → {to}": "{from} → {to}",
+  "No changes yet: the calculated net is paid.": "لا توجد تعديلات: يُدفع الصافي المحسوب.",
+  "Pay the calculated net": "دفع الصافي المحسوب",
+  "Enter an amount.": "أدخل مبلغًا.",
+  "Add a reason for this change.": "أضف سبب هذا التعديل.",
+  "Couldn't save the net to pay": "تعذّر حفظ الصافي المستحق",
+  "Edited": "معدَّل",
+  "Change the net to pay of {name}": "تعديل الصافي المستحق لـ {name}",
+  "Change the net to pay": "تعديل الصافي المستحق",
+  "Changed a net to pay": "عدّل صافيًا مستحقًا",
 };
 
 export default ar;

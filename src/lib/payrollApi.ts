@@ -38,6 +38,24 @@ export interface PayrollRow {
   net: number;
   /** The weekly advance the employee may be offered */
   advanceOffer: number;
+  /** What is paid: the manager's amount when set, otherwise `net` (absent from months closed before it existed) */
+  netToPay?: number;
+  /** The manager's amount in force, null when the calculated net is paid */
+  adjustment?: NetAdjustment | null;
+}
+
+/** A manager's decision on an employee's net to pay for a period. Kept forever: see GET /payroll/adjustments. */
+export interface NetAdjustment {
+  id: string;
+  /** The net to pay, or null: back to the calculated net */
+  amount: number | null;
+  /** The calculated net when the decision was made */
+  calculatedNet: number;
+  reason: string;
+  /** Who decided */
+  by: string | null;
+  /** When (ISO) */
+  at: string | null;
 }
 
 export interface PayrollTotals {
@@ -50,6 +68,10 @@ export interface PayrollTotals {
   bonuses: number;
   bonusesCount: number;
   net: number;
+  /** What is paid in all, the managers' amounts included */
+  netToPay?: number;
+  /** Employees whose net to pay was set by a manager */
+  adjustedCount?: number;
   absences: number;
   lateMinutes: number;
   lateDays: number;
@@ -133,6 +155,34 @@ export async function fetchPayrollPeriod(
     rows: Array.isArray(data.rows) ? data.rows : [],
     totals: { ...EMPTY_TOTALS, ...(data.totals ?? {}) },
   };
+}
+
+/** Every change of the employee's net to pay for the period, newest first. */
+export async function fetchNetAdjustments(range: DateRange, empId: number | string): Promise<NetAdjustment[]> {
+  const params = new URLSearchParams({ start: range.start, end: range.end, empId: String(empId) });
+  const res = await fetch(`${API_BASE_URL}/payroll/adjustments?${params}`);
+  await ensureOk(res);
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
+/**
+ * Sets the exact net to pay the employee for the period, or goes back to the
+ * calculated net with `amount` null. Earlier decisions are kept.
+ */
+export async function saveNetAdjustment(
+  range: DateRange,
+  empId: number | string,
+  amount: number | null,
+  reason: string
+): Promise<{ adjustment: NetAdjustment; history: NetAdjustment[] }> {
+  const res = await fetch(`${API_BASE_URL}/payroll/adjustments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ start: range.start, end: range.end, empId, amount, reason }),
+  });
+  await ensureOk(res);
+  return res.json();
 }
 
 /** The amounts of one fiche de paie. */

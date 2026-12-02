@@ -1286,6 +1286,22 @@ const fr: Record<string, string> = {
   "1 correction request from an employee is waiting for an answer.": "1 demande de correction d'un employé attend une réponse.",
   "{count} correction requests from employees are waiting for an answer.": "{count} demandes de correction d'employés attendent une réponse.",
   "Answer them": "Y répondre",
+  // Net to pay set by a manager (Monthly Payroll)
+  "Calculated net": "Net calculé",
+  "Amount to pay": "Montant à payer",
+  "e.g. Rounded to a whole amount": "ex. Arrondi à un montant rond",
+  "Changes": "Modifications",
+  "Back to the calculated net ({amount})": "Retour au net calculé ({amount})",
+  "{from} → {to}": "{from} → {to}",
+  "No changes yet: the calculated net is paid.": "Aucune modification : le net calculé est payé.",
+  "Pay the calculated net": "Payer le net calculé",
+  "Enter an amount.": "Saisissez un montant.",
+  "Add a reason for this change.": "Indiquez le motif de cette modification.",
+  "Couldn't save the net to pay": "Impossible d'enregistrer le net à payer",
+  "Edited": "Modifié",
+  "Change the net to pay of {name}": "Modifier le net à payer de {name}",
+  "Change the net to pay": "Modifier le net à payer",
+  "Changed a net to pay": "A modifié un net à payer",
 };
 
 export default fr;
