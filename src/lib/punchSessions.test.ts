@@ -36,6 +36,25 @@ describe("groupPunchesIntoSessions – planned shifts", () => {
     ]);
   });
 
+  it("joins a day split by a planning that doesn't match the hours worked", () => {
+    // Planned 16:00 → 02:00, worked 10:00 → 18:00: the 10:00 punch is too early for the shift
+    const sessions = groupPunchesIntoSessions([p("2026-11-29 10:00"), p("2026-11-29 18:00")], [night("2026-11-29")], {
+      now: at("2026-11-30 12:00"),
+    });
+    expect(show(sessions)).toEqual(["2026-11-29 10:00→18:00"]);
+    expect(sessions[0].shift).toEqual(night("2026-11-29"));
+    expect(sessionMinutes(sessions[0])).toBe(8 * 60);
+  });
+
+  it("leaves a day apart when its planned session is already complete", () => {
+    const sessions = groupPunchesIntoSessions(
+      [p("2026-03-10 04:00"), p("2026-03-10 08:00"), p("2026-03-10 17:00")],
+      [day("2026-03-10")],
+      { now: at("2026-03-11 09:00") },
+    );
+    expect(sessions.map((s) => s.punches.length)).toEqual([1, 2]);
+  });
+
   it("keeps a lone punch as the clock-in while its shift is running", () => {
     const sessions = groupPunchesIntoSessions([p("2026-03-10 13:00")], [day("2026-03-10")], { now: at("2026-03-10 13:05") });
     expect(show(sessions)).toEqual(["2026-03-10 13:00→-- [open]"]);
@@ -153,6 +172,19 @@ describe("groupPunchesIntoSessions – extra punches", () => {
 });
 
 describe("groupPunchesIntoSessions – without planning", () => {
+  it("starts a new day after a night's rest once every clock-in has its clock-out", () => {
+    // Evening 16:47 → 22:05, then the next morning 08:34 → 17:00
+    const punches = [p("2026-11-20 16:47"), p("2026-11-20 22:05"), p("2026-11-21 08:34"), p("2026-11-21 17:00")];
+    const sessions = groupPunchesIntoSessions(punches, [], { now: at("2026-11-22 12:00") });
+    expect(show(sessions)).toEqual(["2026-11-20 16:47→22:05", "2026-11-21 08:34→17:00"]);
+  });
+
+  it("keeps a long gap in the same session while a clock-out is still due", () => {
+    const punches = [p("2026-11-20 08:00"), p("2026-11-20 15:30")];
+    const sessions = groupPunchesIntoSessions(punches, [], { now: at("2026-11-22 12:00") });
+    expect(show(sessions)).toEqual(["2026-11-20 08:00→15:30"]);
+  });
+
   it("starts a new session after a long gap, so one missing punch doesn't spread", () => {
     const punches = [p("2026-11-09 00:34"), p("2026-11-09 16:33"), p("2026-11-10 00:40")];
     const sessions = groupPunchesIntoSessions(punches, [], { now: at("2026-11-11 12:00") });
