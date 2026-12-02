@@ -84,7 +84,7 @@ describe("EmployeeDetailView — weekly advance tab", () => {
     expect(screen.getByText("2026-03-09 → 2026-03-15")).toBeInTheDocument();
     // (15.5 h × 200 − 300) × 0.5 = 1400
     expect(screen.getByText("Advance Offer This Week").nextElementSibling).toHaveTextContent("1400.00 DA");
-    expect(summary("Hours This Week")).toBe("15.50 h");
+    expect(summary("Hours This Week")).toBe("15h30");
     expect(summary("Consumption")).toBe("300.00 DA");
     expect(tableBody().map((cells) => cells.slice(0, 6))).toEqual([
       ["Mon, 2026-03-09", "08:00:00h", "0", "0", "0", "300"],
@@ -102,7 +102,7 @@ describe("EmployeeDetailView — weekly advance tab", () => {
     const { requests } = await renderView("/reporting/employee/101?tab=advance&start=2026-03-02&end=2026-03-08");
     expect(rangesRequested(requests, "/worktime")[0]).toBe("2026-03-02..2026-03-08");
     expect(screen.getByPlaceholderText("YYYY-MM-DD")).toHaveValue("2026-03-02");
-    expect(summary("Hours This Week")).toBe("8.00 h");
+    expect(summary("Hours This Week")).toBe("8h00");
   });
 
   it("loads the week picked in the calendar", async () => {
@@ -187,7 +187,7 @@ describe("EmployeeDetailView — monthly payroll tab", () => {
     // 23.5 h × 200 = 4700; net 4700 − 150 − 300 − 500 + 250 = 4000
     expect(screen.getByText("Net Payout (Take-Home)").nextElementSibling).toHaveTextContent("4000.00 DA");
     expect(summary("Gross Salary")).toBe("4700.00 DA");
-    expect(summary("Total Hours")).toBe("23.50 h");
+    expect(summary("Total Hours")).toBe("23h30");
     expect(summary("Penalties")).toBe("150.00 DA");
     expect(summary("Consumption")).toBe("300.00 DA");
     expect(summary("Advances Deducted")).toBe("500.00 DA");

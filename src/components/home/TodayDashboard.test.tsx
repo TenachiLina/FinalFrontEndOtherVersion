@@ -109,7 +109,7 @@ describe("TodayDashboard", () => {
     expect(card).toHaveTextContent(/Gross103[\s,.  ]?125[.,]00 DA/);
     expect(card).toHaveTextContent(/Advances20[\s,.  ]?000[.,]00 DA/);
     expect(card).toHaveTextContent(/Net to pay82[\s,.  ]?300[.,]00 DA/);
-    expect(card).toHaveTextContent("412.5 hours worked by 11 employees.");
+    expect(card).toHaveTextContent("412h30 worked by 11 employees.");
     expect(within(card).getByRole("link", { name: "Open the payroll" })).toHaveAttribute("href", "/reporting/monthly-payroll");
   });
 

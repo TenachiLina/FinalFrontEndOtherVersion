@@ -81,7 +81,7 @@ describe("OverviewView", () => {
   it("shows the payroll figures", async () => {
     await renderView();
     // gross 15.5 × 200 + 6 × 100 = 3700; net 3700 + 500 − 1000 − 400 − 200 = 2600
-    expect(card("Hours Worked").value).toBe("21.5 h");
+    expect(card("Hours Worked").value).toBe("21h30");
     expect(card("Gross Payroll").value).toBe("3,700.00 DA");
     expect(card("Net Payroll").value).toBe("2,600.00 DA");
     expect(card("Advances Given").value).toBe("1,000.00 DA");
@@ -98,9 +98,9 @@ describe("OverviewView", () => {
     expect(card("Late Rate").text).toContain("1 late events");
     expect(card("Absence Rate").value).toBe("25%");
     expect(card("Total Late Minutes").value).toBe("10 min");
-    expect(card("Overtime").value).toBe("0.5 h");
+    expect(card("Overtime").value).toBe("0h30");
     expect(card("Active Employees").value).toBe("2");
-    expect(card("Avg Hours / Employee").value).toBe("10.8 h");
+    expect(card("Avg Hours / Employee").value).toBe("10h45");
   });
 
   it("shows how each figure changed, green when it is good news", async () => {
@@ -168,7 +168,7 @@ describe("OverviewView", () => {
   it("formats amounts, hours and counts in the chart tooltips and axes", async () => {
     await renderView();
     expect(optionsOf("donut").tooltip.y.formatter(1234.5)).toBe("1,234.50 DA");
-    expect(optionsOf("area").tooltip.y.formatter(7.5)).toBe("7.5 h");
+    expect(optionsOf("area").tooltip.y.formatter(7.5)).toBe("7h30");
     expect(optionsOf("bar").tooltip.y.formatter(400)).toBe("400.00 DA");
     expect(optionsOf("line").yaxis.labels.formatter(2.6)).toBe("3");
     expect(optionsOf("area").xaxis.categories).toEqual([

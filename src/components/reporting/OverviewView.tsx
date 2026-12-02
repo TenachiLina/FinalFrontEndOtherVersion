@@ -2,6 +2,7 @@
 // import React from "react";
 // import dynamic from "next/dynamic";
 // import { ApexOptions } from "apexcharts";
+import { formatHours } from "@/lib/hours";
 // import SimpleRangePicker from "./SimpleRangePicker";
 // import { useReportingOverview } from "@/hooks/useReportingOverview";
 
@@ -289,7 +290,7 @@ const OverviewView: React.FC = () => {
     dataLabels: { enabled: false },
     grid: { xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } } },
     xaxis,
-    tooltip: { y: { formatter: (v: number) => `${v} h` } },
+    tooltip: { y: { formatter: (v: number) => formatHours(v) } },
   };
 
   const deductionsOptions: ApexOptions = {
@@ -336,7 +337,7 @@ const OverviewView: React.FC = () => {
       {/* Payroll */}
       <Section title="Payroll">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Hours Worked" value={`${fmtNum(c.hours)} h`} change={pctChange(c.hours, p.hours)} />
+          <StatCard label="Hours Worked" value={formatHours(c.hours)} change={pctChange(c.hours, p.hours)} />
           <StatCard label="Gross Payroll" value={fmtDA(c.gross)} change={pctChange(c.gross, p.gross)} />
           <StatCard label="Net Payroll" value={fmtDA(c.net)} change={pctChange(c.net, p.net)} highlight />
           <StatCard
@@ -363,7 +364,7 @@ const OverviewView: React.FC = () => {
           <StatCard label="Late Rate" value={`${fmtNum(c.lateRate)}%`} sub={t("{n} late events", { n: c.lateEvents })} change={pctChange(c.lateRate, p.lateRate)} higherIsBad />
           <StatCard label="Absence Rate" value={`${fmtNum(c.absenceRate)}%`} sub={t("{n} absences", { n: c.absences })} change={pctChange(c.absenceRate, p.absenceRate)} higherIsBad />
           <StatCard label="Total Late Minutes" value={`${fmtNum(c.lateMinutes, 0)} min`} change={pctChange(c.lateMinutes, p.lateMinutes)} higherIsBad />
-          <StatCard label="Overtime" value={`${fmtNum(c.overtimeHours)} h`} change={pctChange(c.overtimeHours, p.overtimeHours)} />
+          <StatCard label="Overtime" value={formatHours(c.overtimeHours)} change={pctChange(c.overtimeHours, p.overtimeHours)} />
         </div>
       </Section>
 
@@ -371,7 +372,7 @@ const OverviewView: React.FC = () => {
       <Section title="Workforce">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <StatCard label="Active Employees" value={`${c.activeEmployees}`} change={pctChange(c.activeEmployees, p.activeEmployees)} />
-          <StatCard label="Avg Hours / Employee" value={`${fmtNum(c.avgHoursPerEmployee)} h`} change={pctChange(c.avgHoursPerEmployee, p.avgHoursPerEmployee)} />
+          <StatCard label="Avg Hours / Employee" value={formatHours(c.avgHoursPerEmployee)} change={pctChange(c.avgHoursPerEmployee, p.avgHoursPerEmployee)} />
         </div>
       </Section>
 

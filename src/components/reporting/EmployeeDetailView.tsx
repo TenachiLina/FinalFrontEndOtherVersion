@@ -7,6 +7,7 @@ import { Table, TableHeader, TableBody, TableRow, TableCell } from "../ui/table"
 import { useEmployeeReport } from "@/hooks/useEmployeeReport";
 import { WorktimeRow } from "@/components/reporting/types";
 import { toLocalDateString } from "@/lib/reporting";
+import { formatHours } from "@/lib/hours";
 import { readRange, rangeQuery } from "@/lib/rangeParams";
 import DateInput from "@/components/form/DateInput";
 
@@ -185,7 +186,7 @@ const WeeklyAdvanceTab: React.FC<{ week: ReturnType<typeof useEmployeeReport>["w
 
       {/* Supporting numbers */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <SummaryCard label="Hours This Week" value={`${week.hours.toFixed(2)} h`} />
+        <SummaryCard label="Hours This Week" value={formatHours(week.hours)} />
         <SummaryCard label="Consumption" value={`${week.consommation.toFixed(2)} ${currency()}`} />
       </div>
 
@@ -229,7 +230,7 @@ const MonthlyPayrollTab: React.FC<{ month: ReturnType<typeof useEmployeeReport>[
       {/* Breakdown */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryCard label="Gross Salary" value={`${month.payout.brut.toFixed(2)} ${currency()}`} />
-        <SummaryCard label="Total Hours" value={`${month.hours.toFixed(2)} h`} />
+        <SummaryCard label="Total Hours" value={formatHours(month.hours)} />
         <SummaryCard label="Penalties" value={`${month.penalties.toFixed(2)} ${currency()}`} negative />
         <SummaryCard label="Consumption" value={`${month.consommation.toFixed(2)} ${currency()}`} negative />
         <SummaryCard label="Advances Deducted" value={`${month.advancesTotal.toFixed(2)} ${currency()}`} negative />

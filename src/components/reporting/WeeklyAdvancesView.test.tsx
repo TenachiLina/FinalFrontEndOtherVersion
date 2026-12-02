@@ -52,9 +52,9 @@ describe("WeeklyAdvancesView", () => {
     await renderView();
     expect(screen.getByRole("heading", { name: "Weekly Advances" })).toBeInTheDocument();
     expect(tableBody()).toEqual([
-      ["Amine Kaci", "200.00 DA/h", "15.5 h", "1", "3100.00 DA", "300 DA", "1400.00 DA", "Not given", "Give Advance", "Details"],
-      ["Sara Bel", "100.00 DA/h", "6 h", "—", "600.00 DA", "100 DA", "250.00 DA", "Given", "Undo", "Details"],
-      ["Total", "—", "21.5 h", "1", "3700.00 DA", "400.00 DA", "1650.00 DA", "1 / 2 given", "", ""],
+      ["Amine Kaci", "200.00 DA/h", "15h30", "1", "3100.00 DA", "300 DA", "1400.00 DA", "Not given", "Give Advance", "Details"],
+      ["Sara Bel", "100.00 DA/h", "6h00", "—", "600.00 DA", "100 DA", "250.00 DA", "Given", "Undo", "Details"],
+      ["Total", "—", "21h30", "1", "3700.00 DA", "400.00 DA", "1650.00 DA", "1 / 2 given", "", ""],
     ]);
   });
 
@@ -170,6 +170,6 @@ describe("WeeklyAdvancesView", () => {
         rawRow({ emp_id: 102, work_date: "2026-03-09", work_hours: "00:12:00" }),
       ],
     });
-    expect(tableBody().at(-1)![2]).toBe("0.3 h");
+    expect(tableBody().at(-1)![2]).toBe("0h18");
   });
 });

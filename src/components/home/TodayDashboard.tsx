@@ -8,6 +8,7 @@ import { canOpen } from "@/lib/auth";
 import { Dashboard, fetchDashboard, PersonToday, TodayStatus } from "@/lib/dashboard";
 import { friendlyError } from "@/lib/errors";
 import { locale, t } from "@/lib/i18n";
+import { formatHours } from "@/lib/hours";
 
 /** How often the dashboard asks the server again while the page is open. */
 export const REFRESH_MS = 60_000;
@@ -191,7 +192,7 @@ export default function TodayDashboard() {
                 </div>
               </dl>
               <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-                {t("{hours} hours worked by {count} employees.", { hours: month.hours, count: month.employees })}
+                {t("{hours} worked by {count} employees.", { hours: formatHours(month.hours), count: month.employees })}
               </p>
             </div>
           )}
