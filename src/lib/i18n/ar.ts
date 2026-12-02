@@ -1315,6 +1315,10 @@ const ar: Record<string, string> = {
   "Given on {day}": "سُلّم في {day}",
   "Mark the salary of {name} as given": "تعليم راتب {name} كمسلّم",
   "Marked a salary as given": "علّم راتبًا كمسلّم",
+  // Clock-in History order
+  "By employee": "حسب الموظف",
+  "Default order": "الترتيب الافتراضي",
+  "{n} days": "{n} أيام",
 };
 
 export default ar;

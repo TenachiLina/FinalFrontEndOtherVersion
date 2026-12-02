@@ -56,6 +56,73 @@ interface GroupedAttendance {
 
 const PAGE_SIZE = 15;
 
+/** The columns the list can be sorted by. */
+type SortKey = "number" | "lastName" | "firstName" | "date" | "clockIn" | "clockOut" | "status";
+type SortState = { key: SortKey; dir: "asc" | "desc" } | null;
+
+/** The time of day of a punch, "HH:MM" in Algerian time ("" when there is none). */
+const timeOfDay = (timestamp: string | null) => (timestamp ? formatTime(timestamp) : "");
+
+/** Status order: complete first, then missing clock-in, missing clock-out, incomplete, extra. */
+function statusRank(row: GroupedAttendance) {
+  if (row.extra) return 4;
+  if (row.missing === "clockIn") return 1;
+  if (row.missing === "clockOut") return 2;
+  if (!row.clockIn || !row.clockOut) return 3;
+  return 0;
+}
+
+const instant = (row: GroupedAttendance) => new Date((row.clockIn ?? row.clockOut)!).getTime();
+
+/** Compares two rows on one column, ascending. */
+function compareBy(key: SortKey, a: GroupedAttendance, b: GroupedAttendance): number {
+  const text = (x: unknown) => String(x ?? "").toLocaleLowerCase();
+  switch (key) {
+    case "number":
+      return Number(a.employeeNumber) - Number(b.employeeNumber);
+    case "lastName":
+      return text(a.lastName).localeCompare(text(b.lastName));
+    case "firstName":
+      return text(a.firstName).localeCompare(text(b.firstName));
+    case "date":
+      return a.date.localeCompare(b.date) || instant(a) - instant(b);
+    case "clockIn":
+      return timeOfDay(a.clockIn).localeCompare(timeOfDay(b.clockIn));
+    case "clockOut":
+      return timeOfDay(a.clockOut).localeCompare(timeOfDay(b.clockOut));
+    case "status":
+      return statusRank(a) - statusRank(b);
+  }
+}
+
+/** A column header that sorts the list: a click sorts, a second click reverses. */
+function SortHeader({
+  column,
+  label,
+  sort,
+  onSort,
+}: {
+  column: SortKey;
+  label: string;
+  sort: SortState;
+  onSort: (key: SortKey) => void;
+}) {
+  const active = sort?.key === column;
+  return (
+    <th
+      className="border-b border-gray-200 px-4 py-2 text-left text-xs font-semibold"
+      aria-sort={active ? (sort!.dir === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <button type="button" onClick={() => onSort(column)} className="inline-flex items-center gap-1 hover:text-gray-900">
+        {label}
+        <span aria-hidden className={active ? "text-gray-700" : "text-gray-300"}>
+          {active ? (sort!.dir === "asc" ? "▲" : "▼") : "↕"}
+        </span>
+      </button>
+    </th>
+  );
+}
+
 function formatDateTime(timestamp: string) {
   const d = new Date(timestamp);
 
@@ -611,9 +678,45 @@ const filteredLogs = useMemo(() => {
 }, [groupedLogs, selectedEmployee, employeeQuery]);
 
   // ---------------------------------------------------------
-  // PAGINATION
+  // ORDER
+  //
+  // A column header sorts the list (a second click reverses it). "By
+  // employee" lists each employee's days in a block, oldest first, employees
+  // by number; a column sort then orders each block.
   // ---------------------------------------------------------
-const currentLogs = filteredLogs;
+const [sort, setSort] = useState<SortState>(null);
+const [byEmployee, setByEmployee] = useState(false);
+
+const sortBy = (key: SortKey) =>
+  setSort((current) =>
+    current?.key === key ? { key, dir: current.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }
+  );
+
+const currentLogs = useMemo(() => {
+  const rows = [...filteredLogs];
+  const columnOrder = (a: GroupedAttendance, b: GroupedAttendance) =>
+    sort ? (sort.dir === "asc" ? 1 : -1) * compareBy(sort.key, a, b) : 0;
+  if (byEmployee) {
+    return rows.sort(
+      (a, b) =>
+        compareBy("number", a, b) || columnOrder(a, b) || compareBy("date", a, b)
+    );
+  }
+  if (!sort) return rows; // as loaded: newest first
+  // Ties keep the newest first
+  return rows.sort((a, b) => columnOrder(a, b) || instant(b) - instant(a));
+}, [filteredLogs, sort, byEmployee]);
+
+/** Days with punches of each employee in the list (for the "By employee" headers). */
+const daysByEmployee = useMemo(() => {
+  const days = new Map<string, Set<string>>();
+  for (const row of currentLogs) {
+    const key = String(row.employeeNumber);
+    if (!days.has(key)) days.set(key, new Set());
+    if (!row.extra) days.get(key)!.add(row.date);
+  }
+  return days;
+}, [currentLogs]);
 
   // ---------------------------------------------------------
   // DEVICE STATUS
@@ -1689,6 +1792,29 @@ onClick={() => {
           🗑 {t("Delete")}
         </button>
 
+        {/* ORDER: every employee's days in a block, then the next employee */}
+        <button
+          type="button"
+          onClick={() => setByEmployee((on) => !on)}
+          aria-pressed={byEmployee}
+          className={`rounded-md border px-5 py-2 text-sm font-medium shadow-sm ${
+            byEmployee
+              ? "border-[#c98b7b] bg-[#c98b7b] text-white hover:bg-[#b87565]"
+              : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+          }`}
+        >
+          {t("By employee")}
+        </button>
+        {sort && (
+          <button
+            type="button"
+            onClick={() => setSort(null)}
+            className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs text-gray-600 hover:bg-gray-50"
+          >
+            {t("Default order")}
+          </button>
+        )}
+
       </div>
 
       {/* ERROR */}
@@ -1730,39 +1856,25 @@ onClick={() => {
                 </th>
 
                 {/* EMPLOYEE NUMBER */}
-                <th className="border-b border-gray-200 px-4 py-2 text-left text-xs font-semibold">
-                  {t("Number")}
-                </th>
+                <SortHeader column="number" label={t("Number")} sort={sort} onSort={sortBy} />
 
                 {/* LAST NAME */}
-                <th className="border-b border-gray-200 px-4 py-2 text-left text-xs font-semibold">
-                  {t("Last name")}
-                </th>
+                <SortHeader column="lastName" label={t("Last name")} sort={sort} onSort={sortBy} />
 
                 {/* FIRST NAME */}
-                <th className="border-b border-gray-200 px-4 py-2 text-left text-xs font-semibold">
-                  {t("First name")}
-                </th>
+                <SortHeader column="firstName" label={t("First name")} sort={sort} onSort={sortBy} />
 
                 {/* DATE */}
-                <th className="border-b border-gray-200 px-4 py-2 text-left text-xs font-semibold">
-                  {t("Date")}
-                </th>
+                <SortHeader column="date" label={t("Date")} sort={sort} onSort={sortBy} />
 
                 {/* CLOCK IN */}
-                <th className="border-b border-gray-200 px-4 py-2 text-left text-xs font-semibold">
-                  {t("Clock In")}
-                </th>
+                <SortHeader column="clockIn" label={t("Clock In")} sort={sort} onSort={sortBy} />
 
                 {/* CLOCK OUT */}
-                <th className="border-b border-gray-200 px-4 py-2 text-left text-xs font-semibold">
-                  {t("Clock Out")}
-                </th>
+                <SortHeader column="clockOut" label={t("Clock Out")} sort={sort} onSort={sortBy} />
 
                 {/* STATUS */}
-                <th className="border-b border-gray-200 px-4 py-2 text-left text-xs font-semibold">
-                  {t("Status")}
-                </th>
+                <SortHeader column="status" label={t("Status")} sort={sort} onSort={sortBy} />
 
               </tr>
             </thead>
@@ -1794,10 +1906,25 @@ onClick={() => {
               ) : (
 
                 currentLogs.map((log, index) => {
+                  // "By employee": a header line before each employee's block
+                  const firstOfEmployee =
+                    byEmployee &&
+                    (index === 0 ||
+                      String(currentLogs[index - 1].employeeNumber) !== String(log.employeeNumber));
 
                   return (
+                    <React.Fragment key={log.id}>
+                    {firstOfEmployee && (
+                      <tr className="bg-[#eef3fa]">
+                        <td colSpan={8} className="border-b border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700">
+                          {log.employeeNumber} — {log.lastName ?? ""} {log.firstName ?? ""}
+                          <span className="ml-2 text-xs font-normal text-gray-500">
+                            {t("{n} days", { n: daysByEmployee.get(String(log.employeeNumber))?.size ?? 0 })}
+                          </span>
+                        </td>
+                      </tr>
+                    )}
                     <tr
-                      key={log.id}
                       className={`
                         ${
                           index % 2 === 0
@@ -2139,6 +2266,7 @@ onClick={() => {
 </td>
 
                     </tr>
+                    </React.Fragment>
                   );
                 })
 

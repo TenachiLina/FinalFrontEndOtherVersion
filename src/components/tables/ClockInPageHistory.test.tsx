@@ -1127,3 +1127,79 @@ describe("ClockInPageHistory – changing a night's clock-out", () => {
     expect(writes("/attendance")[0].body).toEqual({ timestamp: at("2026-03-08 23:50"), punchType: "out" });
   });
 });
+
+describe("ClockInPageHistory – order", () => {
+  beforeEach(() => {
+    db.planning = [
+      planFor(ali, "2026-03-07"),
+      planFor(ali, "2026-03-08"),
+      planFor(ali, "2026-03-09"),
+      planFor(sara, "2026-03-07"),
+      planFor(sara, "2026-03-09"),
+    ];
+    db.logs = [
+      punch(ali, "2026-03-07 08:10"),
+      punch(ali, "2026-03-07 16:00"),
+      punch(sara, "2026-03-07 08:30"),
+      punch(sara, "2026-03-07 17:00"),
+      punch(ali, "2026-03-08 07:55"),
+      punch(ali, "2026-03-08 16:05"),
+      punch(ali, "2026-03-09 08:00"),
+      punch(ali, "2026-03-09 16:30"),
+      punch(sara, "2026-03-09 09:00"),
+    ];
+  });
+
+  /** Each data row as "number date in out" (header lines left out). */
+  const rows = () =>
+    table()
+      .map((r) => r.split(" | "))
+      .filter((c) => c.length > 2)
+      .map((c) => [c[0], c[3], c[4], c[5]].join(" "));
+
+  it("sorts by a column, and reverses on a second click", async () => {
+    const { user } = await renderHistory();
+    const dateHeader = screen.getByRole("columnheader", { name: /Date/ });
+    await user.click(within(dateHeader).getByRole("button"));
+    expect(dateHeader).toHaveAttribute("aria-sort", "ascending");
+    expect(rows()[0]).toContain(" 07/03/2026 ");
+    expect(rows().at(-1)).toContain(" 09/03/2026 ");
+
+    await user.click(within(dateHeader).getByRole("button"));
+    expect(dateHeader).toHaveAttribute("aria-sort", "descending");
+    expect(rows()[0]).toContain(" 09/03/2026 ");
+
+    await user.click(within(screen.getByRole("columnheader", { name: /Clock In/ })).getByRole("button"));
+    expect(rows()[0]).toBe("101 08/03/2026 07:55 16:05");
+
+    await user.click(screen.getByRole("button", { name: "Default order" }));
+    expect(screen.queryByRole("button", { name: "Default order" })).toBeNull();
+  });
+
+  it("puts the rows to check first when sorted by status", async () => {
+    const { user } = await renderHistory();
+    await user.click(within(screen.getByRole("columnheader", { name: /Status/ })).getByRole("button"));
+    await user.click(within(screen.getByRole("columnheader", { name: /Status/ })).getByRole("button"));
+    expect(rows()[0]).toBe("102 09/03/2026 09:00 —");
+  });
+
+  it("lists each employee's days in a block, oldest first, employees by number", async () => {
+    const { user } = await renderHistory();
+    await user.click(screen.getByRole("button", { name: "By employee" }));
+    expect(screen.getByRole("button", { name: "By employee" })).toHaveAttribute("aria-pressed", "true");
+    expect(rows()).toEqual([
+      "101 07/03/2026 08:10 16:00",
+      "101 08/03/2026 07:55 16:05",
+      "101 09/03/2026 08:00 16:30",
+      "102 07/03/2026 08:30 17:00",
+      "102 09/03/2026 09:00 —",
+    ]);
+    expect(screen.getByText("101 — Zerrouki Ali")).toBeInTheDocument();
+    expect(screen.getByText("3 days")).toBeInTheDocument();
+    expect(screen.getByText("2 days")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "By employee" }));
+    expect(screen.queryByText("3 days")).toBeNull();
+    expect(rows()[0]).toContain(" 09/03/2026 ");
+  });
+});

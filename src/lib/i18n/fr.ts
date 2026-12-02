@@ -1315,6 +1315,10 @@ const fr: Record<string, string> = {
   "Given on {day}": "Remis le {day}",
   "Mark the salary of {name} as given": "Marquer le salaire de {name} comme remis",
   "Marked a salary as given": "A marqué un salaire comme remis",
+  // Clock-in History order
+  "By employee": "Par employé",
+  "Default order": "Ordre par défaut",
+  "{n} days": "{n} jours",
 };
 
 export default fr;
