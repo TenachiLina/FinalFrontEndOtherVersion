@@ -88,7 +88,7 @@ async function printPoster(company: string, lang: MessageLang) {
     s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
   const lines = downloadMessage(lang, company, links).split("\n")[0];
   const html = `<!doctype html><html dir="${lang === "ar" ? "rtl" : "ltr"}"><head><meta charset="utf-8">
-<title>Nexo Inouty</title>
+<title>InOuty</title>
 <style>
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;color:#1d2939;margin:40px}
   h1{font-size:40px;margin:0 0 8px}h1 span{color:#E2470F}
@@ -141,7 +141,7 @@ export default function MobileAppView() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        {t("With the Nexo Inouty app, employees see their planning, worked hours, advances and bonuses on their phone, and report mistakes before payday.")}
+        {t("With the InOuty app, employees see their planning, worked hours, advances and bonuses on their phone, and report mistakes before payday.")}
       </p>
 
       {published ? (

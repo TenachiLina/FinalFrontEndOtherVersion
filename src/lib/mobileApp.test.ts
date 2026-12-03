@@ -34,7 +34,7 @@ describe("messages", () => {
   it("give the sign-in details and the download links, in the chosen language", () => {
     const en = credentialsMessage("en", details, LINKS);
     expect(en).toContain("Hello Amine,");
-    expect(en).toContain("Nexo Inouty employee app (Pizzeria Roma)");
+    expect(en).toContain("InOuty employee app (Pizzeria Roma)");
     expect(en).toContain("Email: amine@roma.dz");
     expect(en).toContain("Temporary password: abcDEF-2345");
     expect(en).toContain(`Android: ${LINKS.android}`);
@@ -54,7 +54,7 @@ describe("messages", () => {
     expect(downloadMessage("fr", "Pizzeria Roma", NONE)).toContain("Nous vous enverrons le lien.");
     const share = downloadMessage("en", "Pizzeria Roma", LINKS);
     expect(share.split("\n")[0]).toBe(
-      "Pizzeria Roma uses the Nexo Inouty app: see your planning, your worked hours, advances and bonuses on your phone."
+      "Pizzeria Roma uses the InOuty app: see your planning, your worked hours, advances and bonuses on your phone."
     );
     expect(share).toContain("Download the app:");
   });

@@ -75,7 +75,7 @@ export default function ShareCredentialsDialog({
             {t("Send sign-in details to {name}", { name: details.name })}
           </h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {t("This password is shown only now. Send it to the employee, who signs in to the Nexo Inouty app with it.")}
+            {t("This password is shown only now. Send it to the employee, who signs in to the InOuty app with it.")}
           </p>
         </div>
 

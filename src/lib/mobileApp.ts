@@ -1,4 +1,4 @@
-// The employee mobile app (Nexo Inouty): where to download it, and the
+// The employee mobile app (InOuty): where to download it, and the
 // ready-made messages a manager sends to employees (download links, sign-in
 // details). Messages are written in the employee's language, which may differ
 // from the language of the website.
@@ -29,8 +29,8 @@ export const hasStoreLinks = (links: AppLinks = appLinks()) => !!(links.android 
 const TEXTS: Record<MessageLang, Record<string, string>> = {
   en: {
     hello: "Hello {name},",
-    appIntro: "{company} uses the Nexo Inouty app: see your planning, your worked hours, advances and bonuses on your phone.",
-    account: "Here is your account for the Nexo Inouty employee app ({company}):",
+    appIntro: "{company} uses the InOuty app: see your planning, your worked hours, advances and bonuses on your phone.",
+    account: "Here is your account for the InOuty employee app ({company}):",
     email: "Email: {email}",
     password: "Temporary password: {password}",
     download: "Download the app:",
@@ -41,8 +41,8 @@ const TEXTS: Record<MessageLang, Record<string, string>> = {
   },
   fr: {
     hello: "Bonjour {name},",
-    appIntro: "{company} utilise l'application Nexo Inouty : consultez votre planning, vos heures travaillées, vos avances et vos primes sur votre téléphone.",
-    account: "Voici votre compte pour l'application employé Nexo Inouty ({company}) :",
+    appIntro: "{company} utilise l'application InOuty : consultez votre planning, vos heures travaillées, vos avances et vos primes sur votre téléphone.",
+    account: "Voici votre compte pour l'application employé InOuty ({company}) :",
     email: "E-mail : {email}",
     password: "Mot de passe provisoire : {password}",
     download: "Téléchargez l'application :",
@@ -53,8 +53,8 @@ const TEXTS: Record<MessageLang, Record<string, string>> = {
   },
   ar: {
     hello: "مرحبًا {name}،",
-    appIntro: "تستخدم {company} تطبيق Nexo Inouty: اطّلع على جدولك وساعات عملك وسُلفك ومكافآتك من هاتفك.",
-    account: "إليك حسابك في تطبيق الموظف Nexo Inouty ({company}):",
+    appIntro: "تستخدم {company} تطبيق InOuty: اطّلع على جدولك وساعات عملك وسُلفك ومكافآتك من هاتفك.",
+    account: "إليك حسابك في تطبيق الموظف InOuty ({company}):",
     email: "البريد الإلكتروني: {email}",
     password: "كلمة المرور المؤقتة: {password}",
     download: "حمّل التطبيق:",
@@ -136,9 +136,9 @@ export function emailUrl(to: string, subject: string, text: string): string {
 }
 
 export const EMAIL_SUBJECT: Record<MessageLang, string> = {
-  en: "Your Nexo Inouty account",
-  fr: "Votre compte Nexo Inouty",
-  ar: "حسابك في Nexo Inouty",
+  en: "Your InOuty account",
+  fr: "Votre compte InOuty",
+  ar: "حسابك في InOuty",
 };
 
 const LETTERS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"; // no l, I, O: easy to read
