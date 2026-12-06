@@ -10,6 +10,8 @@ export const API = "https://api.test";
 export const server = setupServer(
   http.get(`${API}/corrections/count`, () => HttpResponse.json({ pending: 0 })),
   http.get(`${API}/notifications`, () => HttpResponse.json({ items: [], unread: 0 })),
+  // The Users page: the server can't send emails unless a test says so
+  http.get(`${API}/users/email-status`, () => HttpResponse.json({ available: false })),
   // The Home page's dashboard: a quiet day unless a test says otherwise
   http.get(`${API}/dashboard`, () =>
     HttpResponse.json({

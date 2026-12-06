@@ -5,6 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import { useAuth } from "@/context/AuthContext";
 import { getLang, t } from "@/lib/i18n";
 import { toast } from "@/lib/notify";
+import { friendlyError } from "@/lib/errors";
 import {
   credentialsMessage,
   EMAIL_SUBJECT,
@@ -17,6 +18,8 @@ import {
 } from "@/lib/mobileApp";
 
 export interface SignInDetails {
+  /** The account, to email it from the server. */
+  userId?: string | null;
   name: string;
   email: string;
   password: string;
@@ -36,17 +39,21 @@ const buttonClass =
 /**
  * Shows an employee's sign-in details once (the server never shows a password
  * again) as a ready message, with buttons to send it by WhatsApp, SMS or
- * email, or to copy it.
+ * email, or to copy it. With [onSendEmail] the server emails it straight to
+ * the employee; without, Email opens the manager's own email program.
  */
 export default function ShareCredentialsDialog({
   details,
   onClose,
+  onSendEmail,
 }: {
   details: SignInDetails | null;
   onClose: () => void;
+  onSendEmail?: (subject: string, text: string) => Promise<void>;
 }) {
   const { company } = useAuth();
   const [lang, setLang] = useState<MessageLang>(() => (getLang() as MessageLang) ?? "fr");
+  const [emailState, setEmailState] = useState<"idle" | "sending" | "sent">("idle");
   if (!details) return null;
 
   const message = credentialsMessage(lang, {
@@ -66,8 +73,25 @@ export default function ShareCredentialsDialog({
     }
   };
 
+  const sendEmail = async () => {
+    if (!onSendEmail) return;
+    setEmailState("sending");
+    try {
+      await onSendEmail(EMAIL_SUBJECT[lang], message);
+      setEmailState("sent");
+      toast.success(t("Email sent to {email}", { email: details.email }));
+    } catch (err) {
+      setEmailState("idle");
+      toast.error(friendlyError(err, "Couldn't send the email"));
+    }
+  };
+  const close = () => {
+    setEmailState("idle");
+    onClose();
+  };
+
   return (
-    <Modal isOpen onClose={onClose} className="max-w-[560px] p-6">
+    <Modal isOpen onClose={close} className="max-w-[560px] p-6">
       <div className="space-y-4">
         {/* Room for the dialog's close button */}
         <div className="pe-10">
@@ -144,12 +168,23 @@ export default function ShareCredentialsDialog({
           <a href={smsUrl(message, details.phone)} className={`${buttonClass} bg-brand-500 text-white hover:bg-brand-600`}>
             {t("SMS")}
           </a>
-          <a
-            href={emailUrl(details.email, EMAIL_SUBJECT[lang], message)}
-            className={`${buttonClass} ring-1 ring-inset ring-gray-300 text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:ring-gray-700`}
-          >
-            {t("Email")}
-          </a>
+          {onSendEmail ? (
+            <button
+              type="button"
+              onClick={sendEmail}
+              disabled={emailState === "sending"}
+              className={`${buttonClass} ring-1 ring-inset ring-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-60 dark:text-gray-300 dark:ring-gray-700`}
+            >
+              {emailState === "sending" ? t("Sending…") : emailState === "sent" ? t("Email sent") : t("Email")}
+            </button>
+          ) : (
+            <a
+              href={emailUrl(details.email, EMAIL_SUBJECT[lang], message)}
+              className={`${buttonClass} ring-1 ring-inset ring-gray-300 text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:ring-gray-700`}
+            >
+              {t("Email")}
+            </a>
+          )}
           <button
             type="button"
             onClick={() => copy(message, "Message copied")}
@@ -158,6 +193,11 @@ export default function ShareCredentialsDialog({
             {t("Copy message")}
           </button>
         </div>
+        {onSendEmail && (
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {t("Email sends the message straight to {email}.", { email: details.email })}
+          </p>
+        )}
         {!phone && (
           <p className="text-xs text-gray-500 dark:text-gray-400">
             {t("No phone number on this employee's record: WhatsApp and SMS will ask who to send it to.")}
@@ -167,7 +207,7 @@ export default function ShareCredentialsDialog({
         <div className="flex justify-end">
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="rounded-lg px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
           >
             {t("Done")}
