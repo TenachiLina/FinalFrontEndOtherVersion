@@ -362,7 +362,9 @@ describe("UsersView sign-in details for mobile app employees", () => {
     expect(whatsapp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/213550123456\?text=/);
     expect(decodeURIComponent(whatsapp.getAttribute("href")!)).toContain("Good-pass-42");
     expect(within(dialog).getByRole("link", { name: "SMS" })).toHaveAttribute("href", expect.stringMatching(/^sms:\+213550123456\?body=/));
-    expect(within(dialog).getByRole("link", { name: "Email" })).toHaveAttribute("href", expect.stringMatching(/^mailto:amine%40test\.dz\?subject=/));
+    // No Email button: sign-in details go by WhatsApp, SMS or a copied message
+    expect(within(dialog).queryByRole("link", { name: "Email" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Email" })).not.toBeInTheDocument();
 
     // The message can be switched to French or Arabic
     await user.click(within(dialog).getByRole("button", { name: "Français" }));
@@ -423,52 +425,6 @@ describe("UsersView sign-in details for mobile app employees", () => {
     const dialog = await screen.findByText("Send sign-in details to Amine");
     expect(screen.getByTestId("share-password")).toHaveTextContent("Other-pass-7");
     expect(dialog).toBeInTheDocument();
-  });
-
-  it("are emailed by the server straight to the employee when it can send emails", async () => {
-    serveWithPhone([me, staffRow]);
-    server.use(http.get(`${API}/users/email-status`, () => HttpResponse.json({ available: true })));
-    capture("post", "/users/u9/password", () => new HttpResponse(null, { status: 204 }));
-    const emails = capture("post", "/users/u9/email", () => new HttpResponse(null, { status: 204 }));
-    const { user } = renderWithProviders(<UsersView />);
-    await user.click(await screen.findByRole("button", { name: "Send sign-in details" }));
-    await answerConfirmDialog(true);
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Email sends the message straight to amine@test.dz.")).toBeInTheDocument();
-    expect(within(dialog).queryByRole("link", { name: "Email" })).not.toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole("button", { name: "Français" }));
-    await user.click(within(dialog).getByRole("button", { name: "Email" }));
-    expect(await screen.findByText("Email sent to amine@test.dz")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Email sent" })).toBeInTheDocument();
-    expect(emails).toHaveLength(1);
-    const { subject, text } = emails[0] as { subject: string; text: string };
-    expect(subject).toBe("Votre compte InOuty");
-    expect(text).toContain("Mot de passe provisoire :");
-  });
-
-  it("emails a new account by its id, and says when the email can't be sent", async () => {
-    serveWithPhone([], [staffRow]);
-    server.use(http.get(`${API}/users/email-status`, () => HttpResponse.json({ available: true })));
-    capture("post", "/users", () => HttpResponse.json({ _id: "u9" }));
-    capture("post", "/users/u9/email", () =>
-      HttpResponse.json({ message: "The email could not be sent. Try again later, or send the message another way." }, { status: 502 })
-    );
-    const { user } = renderWithProviders(<UsersView />);
-    await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: "Add user" }));
-    await user.type(screen.getByLabelText("Name"), "Amine");
-    await user.type(screen.getByLabelText("Email"), "amine@test.dz");
-    await user.type(screen.getByLabelText(/Temporary password/), "Good-pass-42");
-    await user.selectOptions(screen.getByLabelText("Role"), "staff");
-    await user.selectOptions(screen.getByLabelText("This account is for the employee"), "e9");
-    await user.click(screen.getByRole("button", { name: "Create user" }));
-
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Email" }));
-    expect(await screen.findByText(/The email could not be sent/)).toBeInTheDocument();
-    // Still there to try again
-    expect(within(dialog).getByRole("button", { name: "Email" })).toBeEnabled();
   });
 
   it("copies the message, and says when the employee has no phone", async () => {

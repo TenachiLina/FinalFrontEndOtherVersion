@@ -131,16 +131,6 @@ export function smsUrl(text: string, phone?: string | null): string {
   return `sms:${number ? `+${number}` : ""}?body=${encodeURIComponent(text)}`;
 }
 
-export function emailUrl(to: string, subject: string, text: string): string {
-  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
-}
-
-export const EMAIL_SUBJECT: Record<MessageLang, string> = {
-  en: "Your InOuty account",
-  fr: "Votre compte InOuty",
-  ar: "حسابك في InOuty",
-};
-
 const LETTERS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"; // no l, I, O: easy to read
 const DIGITS = "23456789"; // no 0, 1
 

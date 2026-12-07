@@ -80,28 +80,8 @@ export default function UsersView() {
   const [sharing, setSharing] = useState<SignInDetails | null>(null);
   const phoneOf = (employeeId?: string | null) =>
     employees.find((e) => e._id === employeeId)?.phoneNumber ?? null;
-  const shareDetails = (
-    userId: string | null | undefined,
-    name: string,
-    email: string,
-    password: string,
-    employeeId?: string | null
-  ) => setSharing({ userId, name, email, password, phone: phoneOf(employeeId) });
-  // Whether the server sends emails itself (else Email opens the manager's own email program)
-  const [emailReady, setEmailReady] = useState(false);
-  useEffect(() => {
-    api<{ available?: boolean }>("/users/email-status")
-      .then((r) => setEmailReady(r?.available === true))
-      .catch(() => setEmailReady(false));
-  }, []);
-  const sendEmail =
-    emailReady && sharing?.userId
-      ? (subject: string, text: string) =>
-          api(`/users/${sharing.userId}/email`, {
-            method: "POST",
-            body: JSON.stringify({ subject, text }),
-          }).then(() => undefined)
-      : undefined;
+  const shareDetails = (name: string, email: string, password: string, employeeId?: string | null) =>
+    setSharing({ name, email, password, phone: phoneOf(employeeId) });
 
   const load = useCallback(async () => {
     try {
@@ -144,7 +124,7 @@ export default function UsersView() {
     setSaving(true);
     setFormError(null);
     try {
-      const created = await api<{ _id?: string; id?: string } | undefined>("/users", {
+      await api("/users", {
         method: "POST",
         body: JSON.stringify({
           ...form,
@@ -154,13 +134,7 @@ export default function UsersView() {
       setCreateOpen(false);
       // A mobile app employee gets their sign-in details right away
       if (form.role === "staff") {
-        shareDetails(
-          created?._id ?? created?.id,
-          form.name,
-          form.email.trim().toLowerCase(),
-          form.password,
-          form.employeeId
-        );
+        shareDetails(form.name, form.email.trim().toLowerCase(), form.password, form.employeeId);
       }
       setForm(emptyForm);
       await load();
@@ -192,7 +166,7 @@ export default function UsersView() {
       });
       toast.success(t("Password updated for {name}.", { name: resetFor.name }));
       if (resetFor.role === "staff") {
-        shareDetails(resetFor._id, resetFor.name, resetFor.email, newPassword, resetFor.employeeId);
+        shareDetails(resetFor.name, resetFor.email, newPassword, resetFor.employeeId);
       }
       closeReset();
     } catch (err) {
@@ -216,7 +190,7 @@ export default function UsersView() {
     const password = generatePassword();
     try {
       await api(`/users/${u._id}/password`, { method: "POST", body: JSON.stringify({ password }) });
-      shareDetails(u._id, u.name, u.email, password, u.employeeId);
+      shareDetails(u.name, u.email, password, u.employeeId);
     } catch (err) {
       toast.error(friendlyError(err, "Couldn't create a new password"));
     }
@@ -478,7 +452,7 @@ export default function UsersView() {
         </form>
       </Modal>
 
-      <ShareCredentialsDialog details={sharing} onSendEmail={sendEmail} onClose={() => setSharing(null)} />
+      <ShareCredentialsDialog details={sharing} onClose={() => setSharing(null)} />
 
       <Modal isOpen={!!resetFor} onClose={closeReset} className="max-w-[420px] p-6">
         <form onSubmit={handleReset} className="space-y-4">

@@ -3,7 +3,6 @@ import {
   appLinks,
   credentialsMessage,
   downloadMessage,
-  emailUrl,
   generatePassword,
   hasStoreLinks,
   internationalPhone,
@@ -73,14 +72,11 @@ describe("phone numbers and links", () => {
     expect(internationalPhone(input)).toBe(expected);
   });
 
-  it("builds WhatsApp, SMS and email links with the message", () => {
+  it("builds WhatsApp and SMS links with the message", () => {
     expect(whatsappUrl("Hi & bye", "0550123456")).toBe("https://wa.me/213550123456?text=Hi%20%26%20bye");
     expect(whatsappUrl("Hi")).toBe("https://wa.me/?text=Hi");
     expect(smsUrl("Hi", "0550123456")).toBe("sms:+213550123456?body=Hi");
     expect(smsUrl("Hi", null)).toBe("sms:?body=Hi");
-    expect(emailUrl("a@b.dz", "Your account", "Line 1\nLine 2")).toBe(
-      "mailto:a%40b.dz?subject=Your%20account&body=Line%201%0ALine%202"
-    );
   });
 });
 
