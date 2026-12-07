@@ -339,7 +339,7 @@ describe("UsersView sign-in details for mobile app employees", () => {
     server.use(http.get(`${API}/employees`, () => HttpResponse.json([...employees, amineEmployee])));
   }
 
-  it("shows them right after creating the account, ready to send by WhatsApp to the employee's phone", async () => {
+  it("shows them right after creating the account, as a message to copy", async () => {
     serveWithPhone([], [staffRow]);
     capture("post", "/users");
     const { user } = renderWithProviders(<UsersView />);
@@ -358,13 +358,11 @@ describe("UsersView sign-in details for mobile app employees", () => {
     expect(within(dialog).getByTestId("share-password")).toHaveTextContent("Good-pass-42");
     const message = (within(dialog).getByLabelText("Message") as HTMLTextAreaElement).value;
     expect(message).toContain("Temporary password: Good-pass-42");
-    const whatsapp = within(dialog).getByRole("link", { name: "WhatsApp" });
-    expect(whatsapp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/213550123456\?text=/);
-    expect(decodeURIComponent(whatsapp.getAttribute("href")!)).toContain("Good-pass-42");
-    expect(within(dialog).getByRole("link", { name: "SMS" })).toHaveAttribute("href", expect.stringMatching(/^sms:\+213550123456\?body=/));
-    // No Email button: sign-in details go by WhatsApp, SMS or a copied message
-    expect(within(dialog).queryByRole("link", { name: "Email" })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: "Email" })).not.toBeInTheDocument();
+    // Only copying: no WhatsApp, SMS or Email buttons
+    for (const name of ["WhatsApp", "SMS", "Email"]) {
+      expect(within(dialog).queryByRole("link", { name })).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name })).not.toBeInTheDocument();
+    }
 
     // The message can be switched to French or Arabic
     await user.click(within(dialog).getByRole("button", { name: "Français" }));
@@ -427,15 +425,13 @@ describe("UsersView sign-in details for mobile app employees", () => {
     expect(dialog).toBeInTheDocument();
   });
 
-  it("copies the message, and says when the employee has no phone", async () => {
+  it("copies the message, and says when copying fails", async () => {
     serveWithPhone([me, makeUserRow({ ...staffRow, employeeId: "e1" })]);
     capture("post", "/users/u9/password", () => new HttpResponse(null, { status: 204 }));
     const { user } = renderWithProviders(<UsersView />);
     await user.click(await screen.findByRole("button", { name: "Send sign-in details" }));
     await answerConfirmDialog(true);
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/No phone number on this employee's record/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: "WhatsApp" }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\?text=/);
     await user.click(within(dialog).getByRole("button", { name: "Copy message" }));
     expect(await navigator.clipboard.readText()).toContain("Hello Amine,");
     expect(await screen.findByText("Message copied")).toBeInTheDocument();

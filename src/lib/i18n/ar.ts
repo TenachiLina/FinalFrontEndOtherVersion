@@ -947,7 +947,6 @@ const ar: Record<string, string> = {
   "The app isn't on the stores yet: the message says the link will follow.": "التطبيق ليس في المتاجر بعد: تقول الرسالة إن الرابط سيُرسل لاحقًا.",
   "SMS": "رسالة قصيرة",
   "Copy message": "نسخ الرسالة",
-  "No phone number on this employee's record: WhatsApp and SMS will ask who to send it to.": "لا يوجد رقم هاتف في سجل هذا الموظف: سيسألك واتساب والرسائل القصيرة عن المستلم.",
   "Generate": "إنشاء",
   "Couldn't copy. Select the text and copy it by hand.": "تعذر النسخ. حدد النص وانسخه يدويًا.",
   "QR code to download the app on {device}": "رمز QR لتحميل التطبيق على {device}",

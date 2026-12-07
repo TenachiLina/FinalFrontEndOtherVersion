@@ -32,8 +32,6 @@ interface EmployeeOption {
   empNumber: number;
   firstName: string;
   lastName: string;
-  // For WhatsApp and SMS when sending sign-in details
-  phoneNumber?: string | null;
 }
 
 const employeeLabel = (e: EmployeeOption) => `${e.firstName} ${e.lastName} (#${e.empNumber})`;
@@ -78,10 +76,8 @@ export default function UsersView() {
 
   // Sign-in details of a mobile app employee, shown once to be sent to them
   const [sharing, setSharing] = useState<SignInDetails | null>(null);
-  const phoneOf = (employeeId?: string | null) =>
-    employees.find((e) => e._id === employeeId)?.phoneNumber ?? null;
-  const shareDetails = (name: string, email: string, password: string, employeeId?: string | null) =>
-    setSharing({ name, email, password, phone: phoneOf(employeeId) });
+  const shareDetails = (name: string, email: string, password: string) =>
+    setSharing({ name, email, password });
 
   const load = useCallback(async () => {
     try {
@@ -134,7 +130,7 @@ export default function UsersView() {
       setCreateOpen(false);
       // A mobile app employee gets their sign-in details right away
       if (form.role === "staff") {
-        shareDetails(form.name, form.email.trim().toLowerCase(), form.password, form.employeeId);
+        shareDetails(form.name, form.email.trim().toLowerCase(), form.password);
       }
       setForm(emptyForm);
       await load();
@@ -166,7 +162,7 @@ export default function UsersView() {
       });
       toast.success(t("Password updated for {name}.", { name: resetFor.name }));
       if (resetFor.role === "staff") {
-        shareDetails(resetFor.name, resetFor.email, newPassword, resetFor.employeeId);
+        shareDetails(resetFor.name, resetFor.email, newPassword);
       }
       closeReset();
     } catch (err) {
@@ -190,7 +186,7 @@ export default function UsersView() {
     const password = generatePassword();
     try {
       await api(`/users/${u._id}/password`, { method: "POST", body: JSON.stringify({ password }) });
-      shareDetails(u.name, u.email, password, u.employeeId);
+      shareDetails(u.name, u.email, password);
     } catch (err) {
       toast.error(friendlyError(err, "Couldn't create a new password"));
     }
