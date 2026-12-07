@@ -179,9 +179,9 @@ describe("adding an employee", () => {
     expect(within(modal).getByText("#104")).toBeInTheDocument();
     await user.click(within(modal).getByRole("button", { name: "+ Add task" }));
     await user.type(within(modal).getByPlaceholderText("Task Name"), "Oven");
-    const [start, end] = within(modal).getAllByRole("combobox");
-    await user.selectOptions(start, "16:00");
-    await user.selectOptions(end, "18:00");
+    // Times can be typed
+    await user.type(within(modal).getByRole("combobox", { name: "Start time" }), "16:00{Enter}");
+    await user.type(within(modal).getByRole("combobox", { name: "End time" }), "18{Enter}");
     await user.click(within(modal).getByRole("button", { name: "Add" }));
 
     expect(screen.queryByText("Add Assignment")).not.toBeInTheDocument();
@@ -317,8 +317,8 @@ describe("list, edit and remove", () => {
     expect(within(modal).getByText(/No tasks yet/)).toBeInTheDocument();
     await user.click(within(modal).getByRole("button", { name: "+ Add task" }));
     await user.type(within(modal).getByPlaceholderText("Task Name"), "Cash");
-    await user.selectOptions(within(modal).getAllByRole("combobox")[0], "07:00");
-    await user.selectOptions(within(modal).getAllByRole("combobox")[1], "09:30");
+    await user.type(within(modal).getByRole("combobox", { name: "Start time" }), "7{Enter}");
+    await user.type(within(modal).getByRole("combobox", { name: "End time" }), "0930{Enter}");
     await user.click(within(modal).getByRole("button", { name: "Update" }));
 
     expect(screen.queryByText("Edit Assignment")).not.toBeInTheDocument();

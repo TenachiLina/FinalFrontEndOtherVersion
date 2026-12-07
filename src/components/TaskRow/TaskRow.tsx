@@ -1,7 +1,5 @@
-// Every 30 minutes from 00:00 to 23:30
-const HOURS = Array.from({ length: 48 }, (_, i) =>
-  `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`
-);
+import { t } from "@/lib/i18n";
+import TimeCombo from "./TimeCombo";
 
 interface TaskRowProps {
   task: { id: string | number; startTime: string; endTime: string; label: string };
@@ -9,35 +7,26 @@ interface TaskRowProps {
   onRemove: () => void;
 }
 
+/** One task of a planned shift: its times (typed or picked) and its name. */
 function TaskRow({ task, onUpdate, onRemove }: TaskRowProps) {
-  const selectCls =
-    "h-9 w-24 rounded-md border border-gray-300 bg-transparent px-2 text-xs text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
-
-  // keep a value that isn't on the 30-min grid (e.g. loaded "09:15") selectable
-  const options = (value: string) =>
-    value && !HOURS.includes(value) ? [value, ...HOURS].sort() : HOURS;
-
-  const hourSelect = (value: string, onChange: (v: string) => void) => (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className={selectCls}>
-      <option value="" disabled>
-        --:--
-      </option>
-      {options(value).map((h) => (
-        <option key={h} value={h}>
-          {h}
-        </option>
-      ))}
-    </select>
-  );
-
   return (
     <div className="rounded-lg border border-gray-200 p-2 dark:border-gray-700">
       <div className="flex items-center gap-2">
-        {hourSelect(task.startTime, (v) => onUpdate({ startTime: v }))}
+        <TimeCombo
+          className="w-24 shrink-0"
+          label={t("Start time")}
+          value={task.startTime}
+          onChange={(v) => onUpdate({ startTime: v })}
+        />
 
         <span className="w-2 text-center text-xs text-gray-400">–</span>
 
-        {hourSelect(task.endTime, (v) => onUpdate({ endTime: v }))}
+        <TimeCombo
+          className="w-24 shrink-0"
+          label={t("End time")}
+          value={task.endTime}
+          onChange={(v) => onUpdate({ endTime: v })}
+        />
 
         <input
           type="text"

@@ -317,6 +317,7 @@ const ar: Record<string, string> = {
   "Restore": "استعادة",
   "Start time": "وقت البداية",
   "End time": "وقت النهاية",
+  "Show times for {label}": "عرض الأوقات: {label}",
   "Delete Shift": "حذف الفترة",
   "Are you sure you want to permanently delete this shift?": "هل أنت متأكد من حذف هذه الفترة نهائيًا؟",
   "Deleting…": "جارٍ الحذف…",

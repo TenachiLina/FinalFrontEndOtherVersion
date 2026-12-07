@@ -317,6 +317,7 @@ const fr: Record<string, string> = {
   "Restore": "Restaurer",
   "Start time": "Heure de début",
   "End time": "Heure de fin",
+  "Show times for {label}": "Afficher les heures : {label}",
   "Delete Shift": "Supprimer le créneau",
   "Are you sure you want to permanently delete this shift?": "Voulez-vous vraiment supprimer définitivement ce créneau ?",
   "Deleting…": "Suppression…",
