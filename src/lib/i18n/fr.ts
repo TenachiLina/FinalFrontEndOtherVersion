@@ -1321,6 +1321,19 @@ const fr: Record<string, string> = {
   "{n} days": "{n} jours",
   // Clock-in History: saving both times
   "The clock-out couldn't be changed": "Impossible de modifier le départ",
+  // Employee report: changing a past day's penalty or consumption
+  "penalty": "pénalité",
+  "consumption": "consommation",
+  "Change the {what} of {date}": "Modifier la {what} du {date}",
+  "The {what} of {date}": "La {what} du {date}",
+  "Click to change": "Cliquer pour modifier",
+  "Enter an amount of 0 or more.": "Saisissez un montant de 0 ou plus.",
+  "Penalty changed.": "Pénalité modifiée.",
+  "Consumption changed.": "Consommation modifiée.",
+  "Penalty removed.": "Pénalité retirée.",
+  "Consumption removed.": "Consommation retirée.",
+  "Couldn't change the penalty": "Impossible de modifier la pénalité",
+  "Couldn't change the consumption": "Impossible de modifier la consommation",
 };
 
 export default fr;

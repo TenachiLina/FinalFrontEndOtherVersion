@@ -84,6 +84,7 @@ export function normalizeRow(raw: WorktimeRowRaw): WorktimeRow {
   const consommation = raw.consommation ?? raw.consomation ?? 0;
 
   return {
+    ...(raw._id ? { id: String(raw._id) } : {}),
     emp_id: empId as number | string,
     work_date: workDate,
     work_hours: (raw.work_hours as string | number | null) ?? null,
