@@ -214,6 +214,122 @@ describe("EmployeeDetailView — monthly payroll tab", () => {
     expect(screen.getByText("No data available")).toBeInTheDocument();
   });
 
+  describe("changing a past day's penalty or consumption", () => {
+    const WITH_IDS: ReportingData = {
+      ...DATA,
+      worktime: [
+        rawRow({ _id: "wt-0302", emp_id: 101, work_date: "2026-03-02", work_hours: "08:00:00", penalty: 150, late_minutes: 5 }),
+        rawRow({ _id: "wt-0309", emp_id: 101, work_date: "2026-03-09", work_hours: "08:00:00", consommation: 300 }),
+        rawRow({ _id: "wt-0310", emp_id: 101, work_date: "2026-03-10", work_hours: "07:30:00" }),
+      ],
+    };
+
+    async function openMonth() {
+      const view = await renderView("/reporting/employee/101", WITH_IDS);
+      await view.user.click(screen.getByRole("button", { name: "Monthly Payroll" }));
+      return view;
+    }
+
+    it("saves the new amount on Enter, then reloads the week and the month", async () => {
+      const { user, requests } = await openMonth();
+      const puts = captureWrites("put", "/worktime/:id");
+      const loadsBefore = rangesRequested(requests, "/worktime").length;
+      await user.click(screen.getByRole("button", { name: "Change the consumption of 2026-03-09" }));
+      const field = screen.getByRole("spinbutton", { name: "The consumption of 2026-03-09" });
+      expect(field).toHaveValue(300);
+      await user.clear(field);
+      await user.type(field, "30{Enter}");
+      expect(await screen.findByRole("status")).toHaveTextContent("Consumption changed.");
+      expect(puts).toEqual([{ url: "https://api.test/worktime/wt-0309", body: { consomation: 30 } }]);
+      // Totals come from the server: the week and the month are loaded again
+      await waitFor(() => expect(rangesRequested(requests, "/worktime").length).toBe(loadsBefore + 2));
+      expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+    });
+
+    it("removes a penalty given by mistake when it is set to 0", async () => {
+      const { user } = await openMonth();
+      const puts = captureWrites("put", "/worktime/:id");
+      await user.click(screen.getByRole("button", { name: "Change the penalty of 2026-03-02" }));
+      const field = screen.getByRole("spinbutton", { name: "The penalty of 2026-03-02" });
+      await user.clear(field);
+      await user.type(field, "0{Enter}");
+      expect(await screen.findByRole("status")).toHaveTextContent("Penalty removed.");
+      expect(puts.map((p) => p.body)).toEqual([{ penalty: 0 }]);
+    });
+
+    it("adds an amount to a day that had none, and saves when clicking away", async () => {
+      const { user } = await openMonth();
+      const puts = captureWrites("put", "/worktime/:id");
+      await user.click(screen.getByRole("button", { name: "Change the penalty of 2026-03-10" }));
+      await user.clear(screen.getByRole("spinbutton"));
+      await user.type(screen.getByRole("spinbutton"), "200");
+      await user.click(document.body);
+      expect(await screen.findByRole("status")).toHaveTextContent("Penalty changed.");
+      expect(puts).toEqual([{ url: "https://api.test/worktime/wt-0310", body: { penalty: 200 } }]);
+    });
+
+    it("saves once when Enter is followed by the field losing focus", async () => {
+      const { user } = await openMonth();
+      const puts = captureWrites("put", "/worktime/:id", async () => {
+        await delay(50);
+        return HttpResponse.json({});
+      });
+      await user.click(screen.getByRole("button", { name: "Change the penalty of 2026-03-02" }));
+      const field = screen.getByRole("spinbutton");
+      await user.clear(field);
+      await user.type(field, "100{Enter}");
+      field.blur();
+      await screen.findByRole("status");
+      expect(puts).toHaveLength(1);
+    });
+
+    it("changes nothing on Escape or when the amount is the same", async () => {
+      const { user } = await openMonth();
+      const puts = captureWrites("put", "/worktime/:id");
+      await user.click(screen.getByRole("button", { name: "Change the penalty of 2026-03-02" }));
+      await user.type(screen.getByRole("spinbutton"), "9{Escape}");
+      expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Change the penalty of 2026-03-02" }));
+      await user.keyboard("{Enter}");
+      expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+      expect(puts).toEqual([]);
+      expect(tableBody()[0][4]).toBe("150");
+    });
+
+    it("refuses a negative amount", async () => {
+      const { user } = await openMonth();
+      const puts = captureWrites("put", "/worktime/:id");
+      await user.click(screen.getByRole("button", { name: "Change the penalty of 2026-03-02" }));
+      await user.clear(screen.getByRole("spinbutton"));
+      await user.type(screen.getByRole("spinbutton"), "-5{Enter}");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Enter an amount of 0 or more.");
+      expect(puts).toEqual([]);
+    });
+
+    it("says why when the server refuses, e.g. in a closed month, and keeps the field open", async () => {
+      const { user } = await openMonth();
+      captureWrites("put", "/worktime/:id", () =>
+        HttpResponse.json({ message: "March 2026 is closed: reopen it to change it." }, { status: 403 })
+      );
+      await user.click(screen.getByRole("button", { name: "Change the penalty of 2026-03-02" }));
+      await user.clear(screen.getByRole("spinbutton"));
+      await user.type(screen.getByRole("spinbutton"), "0{Enter}");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't change the penalty");
+      expect(screen.getByRole("spinbutton")).toHaveValue(0);
+    });
+
+    it("is offered on the week's days too", async () => {
+      await renderView("/reporting/employee/101", WITH_IDS);
+      expect(screen.getByRole("button", { name: "Change the consumption of 2026-03-09" })).toBeInTheDocument();
+    });
+
+    it("is not offered on a day with no record", async () => {
+      await renderView("/reporting/employee/101?tab=payroll", DATA); // rows without an id
+      expect(screen.queryByRole("button", { name: /^Change the / })).not.toBeInTheDocument();
+      expect(tableBody()[0].slice(4, 6)).toEqual(["150", "0"]);
+    });
+  });
+
   it("shows when the month can't be loaded", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mockReportingApi(DATA);
