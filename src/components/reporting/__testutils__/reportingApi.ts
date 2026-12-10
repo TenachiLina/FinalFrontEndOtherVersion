@@ -353,7 +353,7 @@ export function slowWorktimeFor(start: string, ms: number, data: ReportingData, 
 
 /** Records POST / DELETE calls to `path` and answers with `respond`. */
 export function captureWrites(
-  method: "post" | "delete",
+  method: "post" | "put" | "delete",
   path: string,
   respond: (body: unknown) => Response | Promise<Response> = () => HttpResponse.json({})
 ) {

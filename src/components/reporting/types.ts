@@ -75,6 +75,7 @@ export interface WorktimeRowRaw {
  * calculation logic (payroll formulas, summaries, etc.) needs minimal changes.
  */
 export interface WorktimeRow {
+  id?: string; // the worktime record's _id, needed to change the day; missing on placeholder rows
   emp_id: number | string;
   work_date: string; // "YYYY-MM-DD"
   work_hours: string | number | null; // raw value, converted via timeToDecimalHours()

@@ -7,12 +7,7 @@ import { getLang, t } from "@/lib/i18n";
 import { toast } from "@/lib/notify";
 import {
   credentialsMessage,
-  EMAIL_SUBJECT,
-  emailUrl,
   hasStoreLinks,
-  internationalPhone,
-  smsUrl,
-  whatsappUrl,
   type MessageLang,
 } from "@/lib/mobileApp";
 
@@ -20,8 +15,6 @@ export interface SignInDetails {
   name: string;
   email: string;
   password: string;
-  /** The employee's phone, for WhatsApp and SMS. */
-  phone?: string | null;
 }
 
 const LANGS: [MessageLang, string][] = [
@@ -35,8 +28,7 @@ const buttonClass =
 
 /**
  * Shows an employee's sign-in details once (the server never shows a password
- * again) as a ready message, with buttons to send it by WhatsApp, SMS or
- * email, or to copy it.
+ * again) as a ready message to copy and send to the employee.
  */
 export default function ShareCredentialsDialog({
   details,
@@ -55,7 +47,6 @@ export default function ShareCredentialsDialog({
     email: details.email,
     password: details.password,
   });
-  const phone = internationalPhone(details.phone);
 
   const copy = async (text: string, done: string) => {
     try {
@@ -75,7 +66,7 @@ export default function ShareCredentialsDialog({
             {t("Send sign-in details to {name}", { name: details.name })}
           </h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {t("This password is shown only now. Send it to the employee, who signs in to the Nexo Inouty app with it.")}
+            {t("This password is shown only now. Send it to the employee, who signs in to the InOuty app with it.")}
           </p>
         </div>
 
@@ -132,37 +123,13 @@ export default function ShareCredentialsDialog({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <a
-            href={whatsappUrl(message, details.phone)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${buttonClass} bg-success-500 text-white hover:bg-success-600`}
-          >
-            {t("WhatsApp")}
-          </a>
-          <a href={smsUrl(message, details.phone)} className={`${buttonClass} bg-brand-500 text-white hover:bg-brand-600`}>
-            {t("SMS")}
-          </a>
-          <a
-            href={emailUrl(details.email, EMAIL_SUBJECT[lang], message)}
-            className={`${buttonClass} ring-1 ring-inset ring-gray-300 text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:ring-gray-700`}
-          >
-            {t("Email")}
-          </a>
-          <button
-            type="button"
-            onClick={() => copy(message, "Message copied")}
-            className={`${buttonClass} ring-1 ring-inset ring-gray-300 text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:ring-gray-700`}
-          >
-            {t("Copy message")}
-          </button>
-        </div>
-        {!phone && (
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            {t("No phone number on this employee's record: WhatsApp and SMS will ask who to send it to.")}
-          </p>
-        )}
+        <button
+          type="button"
+          onClick={() => copy(message, "Message copied")}
+          className={`${buttonClass} w-full bg-brand-500 text-white hover:bg-brand-600`}
+        >
+          {t("Copy message")}
+        </button>
 
         <div className="flex justify-end">
           <button

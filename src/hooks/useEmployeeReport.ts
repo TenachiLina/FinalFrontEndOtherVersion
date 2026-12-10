@@ -13,6 +13,10 @@ import { fetchBonuses, BonusRecord } from "@/lib/bonuses";
 import { API_BASE_URL } from "@/lib/config";
 import { ensureOk, friendlyError, optionalData } from "@/lib/errors";
 import { toast } from "@/lib/notify";
+import { updateWorktime } from "@/components/tables/worktime.api";
+
+/** A per-day amount taken off the pay that can be changed from the report. */
+export type DayCharge = "penalty" | "consumption";
 
 // Ranges to open on (e.g. the week / month selected on the list page the user came from).
 export interface EmployeeReportInitialRanges {
@@ -215,6 +219,34 @@ export function useEmployeeReport(empId: number | string, initial?: EmployeeRepo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [empId, employee]);
 
+  // ═══════════════════════════════════════════════════════════════════════
+  // CHANGING A PAST DAY'S PENALTY OR CONSUMPTION
+  // ═══════════════════════════════════════════════════════════════════════
+  // From the report, e.g. at the end of the month for one entered wrong;
+  // 0 removes it. The server refuses it in a closed month and writes it to
+  // the activity log.
+  const setDayCharge = useCallback(
+    async (row: WorktimeRow, charge: DayCharge, amount: number): Promise<boolean> => {
+      if (!row.id) return false;
+      const penalty = charge === "penalty";
+      try {
+        await updateWorktime(row.id, { [penalty ? "penalty" : "consomation"]: amount }, "edit");
+      } catch (err) {
+        toast.error(friendlyError(err, penalty ? "Couldn't change the penalty" : "Couldn't change the consumption"));
+        return false;
+      }
+      toast.success(
+        amount === 0
+          ? penalty ? "Penalty removed." : "Consumption removed."
+          : penalty ? "Penalty changed." : "Consumption changed."
+      );
+      // The day can be in both the week and the month shown: reload both, totals included
+      await Promise.all([fetchWeek(weekRange), fetchMonth(monthRange)]);
+      return true;
+    },
+    [fetchWeek, fetchMonth, weekRange, monthRange]
+  );
+
   // Hours × rate, deductions and net all come from the server
   const hourlyRate = monthPay.hourlyRate || weekPay.hourlyRate;
   const monthPayout = useMemo(() => ({ brut: monthPay.gross, net: monthPay.net }), [monthPay]);
@@ -223,6 +255,7 @@ export function useEmployeeReport(empId: number | string, initial?: EmployeeRepo
     employee,
     loadingEmployee,
     hourlyRate,
+    setDayCharge,
 
     week: {
       range: weekRange,

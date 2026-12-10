@@ -3,7 +3,6 @@ import {
   appLinks,
   credentialsMessage,
   downloadMessage,
-  emailUrl,
   generatePassword,
   hasStoreLinks,
   internationalPhone,
@@ -34,7 +33,7 @@ describe("messages", () => {
   it("give the sign-in details and the download links, in the chosen language", () => {
     const en = credentialsMessage("en", details, LINKS);
     expect(en).toContain("Hello Amine,");
-    expect(en).toContain("Nexo Inouty employee app (Pizzeria Roma)");
+    expect(en).toContain("InOuty employee app (Pizzeria Roma)");
     expect(en).toContain("Email: amine@roma.dz");
     expect(en).toContain("Temporary password: abcDEF-2345");
     expect(en).toContain(`Android: ${LINKS.android}`);
@@ -54,7 +53,7 @@ describe("messages", () => {
     expect(downloadMessage("fr", "Pizzeria Roma", NONE)).toContain("Nous vous enverrons le lien.");
     const share = downloadMessage("en", "Pizzeria Roma", LINKS);
     expect(share.split("\n")[0]).toBe(
-      "Pizzeria Roma uses the Nexo Inouty app: see your planning, your worked hours, advances and bonuses on your phone."
+      "Pizzeria Roma uses the InOuty app: see your planning, your worked hours, advances and bonuses on your phone."
     );
     expect(share).toContain("Download the app:");
   });
@@ -73,14 +72,11 @@ describe("phone numbers and links", () => {
     expect(internationalPhone(input)).toBe(expected);
   });
 
-  it("builds WhatsApp, SMS and email links with the message", () => {
+  it("builds WhatsApp and SMS links with the message", () => {
     expect(whatsappUrl("Hi & bye", "0550123456")).toBe("https://wa.me/213550123456?text=Hi%20%26%20bye");
     expect(whatsappUrl("Hi")).toBe("https://wa.me/?text=Hi");
     expect(smsUrl("Hi", "0550123456")).toBe("sms:+213550123456?body=Hi");
     expect(smsUrl("Hi", null)).toBe("sms:?body=Hi");
-    expect(emailUrl("a@b.dz", "Your account", "Line 1\nLine 2")).toBe(
-      "mailto:a%40b.dz?subject=Your%20account&body=Line%201%0ALine%202"
-    );
   });
 });
 
