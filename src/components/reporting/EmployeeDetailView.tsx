@@ -1,10 +1,11 @@
 "use client";
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import Button from "../ui/button/Button";
 import { Table, TableHeader, TableBody, TableRow, TableCell } from "../ui/table";
-import { useEmployeeReport } from "@/hooks/useEmployeeReport";
+import { useEmployeeReport, type DayCharge } from "@/hooks/useEmployeeReport";
+import { toast } from "@/lib/notify";
 import { WorktimeRow } from "@/components/reporting/types";
 import { toLocalDateString } from "@/lib/reporting";
 import { formatHours } from "@/lib/hours";
@@ -28,7 +29,7 @@ const EmployeeDetailContent: React.FC<EmployeeDetailViewProps> = ({ empId }) => 
   const [tab, setTab] = useState<Tab>(initialTab);
 
   // The report opens directly on the week / month selected on the list page (one load, no race)
-  const { employee, loadingEmployee, week, month } = useEmployeeReport(empId, {
+  const { employee, loadingEmployee, week, month, setDayCharge } = useEmployeeReport(empId, {
     week: initialTab === "advance" ? urlRange : undefined,
     month: initialTab === "payroll" ? urlRange : undefined,
   });
@@ -71,7 +72,11 @@ const EmployeeDetailContent: React.FC<EmployeeDetailViewProps> = ({ empId }) => 
         </TabButton>
       </div>
 
-      {tab === "advance" ? <WeeklyAdvanceTab week={week} /> : <MonthlyPayrollTab month={month} />}
+      {tab === "advance" ? (
+        <WeeklyAdvanceTab week={week} onSaveCharge={setDayCharge} />
+      ) : (
+        <MonthlyPayrollTab month={month} onSaveCharge={setDayCharge} />
+      )}
     </div>
   );
 };
@@ -104,7 +109,10 @@ const TabButton: React.FC<{ active: boolean; onClick: () => void; children: Reac
 // WEEKLY ADVANCE TAB
 // ═══════════════════════════════════════════════════════════════════════════
 
-const WeeklyAdvanceTab: React.FC<{ week: ReturnType<typeof useEmployeeReport>["week"] }> = ({ week }) => {
+const WeeklyAdvanceTab: React.FC<{ week: ReturnType<typeof useEmployeeReport>["week"]; onSaveCharge: SetCharge }> = ({
+  week,
+  onSaveCharge,
+}) => {
   const [customStart, setCustomStart] = useState(week.range.start);
 
   // Keep the date field in sync when the range is set from the URL
@@ -191,7 +199,7 @@ const WeeklyAdvanceTab: React.FC<{ week: ReturnType<typeof useEmployeeReport>["w
       </div>
 
       {/* Day-by-day context */}
-      <DayTable rows={week.rows} />
+      <DayTable rows={week.rows} onSaveCharge={onSaveCharge} />
     </div>
   );
 };
@@ -200,7 +208,10 @@ const WeeklyAdvanceTab: React.FC<{ week: ReturnType<typeof useEmployeeReport>["w
 // MONTHLY PAYROLL TAB
 // ═══════════════════════════════════════════════════════════════════════════
 
-const MonthlyPayrollTab: React.FC<{ month: ReturnType<typeof useEmployeeReport>["month"] }> = ({ month }) => {
+const MonthlyPayrollTab: React.FC<{ month: ReturnType<typeof useEmployeeReport>["month"]; onSaveCharge: SetCharge }> = ({
+  month,
+  onSaveCharge,
+}) => {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
@@ -255,7 +266,7 @@ const MonthlyPayrollTab: React.FC<{ month: ReturnType<typeof useEmployeeReport>[
       )}
 
       {/* Day-by-day */}
-      <DayTable rows={month.rows} />
+      <DayTable rows={month.rows} onSaveCharge={onSaveCharge} />
     </div>
   );
 };
@@ -264,7 +275,82 @@ const MonthlyPayrollTab: React.FC<{ month: ReturnType<typeof useEmployeeReport>[
 // Shared pieces
 // ═══════════════════════════════════════════════════════════════════════════
 
-const DayTable: React.FC<{ rows: WorktimeRow[] }> = ({ rows }) => {
+type SetCharge = (row: WorktimeRow, charge: DayCharge, amount: number) => Promise<boolean>;
+
+/**
+ * A day's penalty or consumption. Clicking the amount turns it into a field, so a past day's amount
+ * can be corrected from the report: Enter or clicking away saves, Escape cancels, 0 removes it.
+ * A day with no record (nothing clocked) has nothing to change and shows the amount alone.
+ */
+const ChargeCell: React.FC<{ row: WorktimeRow; charge: DayCharge; onSave: SetCharge }> = ({ row, charge, onSave }) => {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false); // Enter then the blur that follows must save once
+  const amount = charge === "penalty" ? row.penalty : row.consommation;
+  const what = charge === "penalty" ? t("penalty") : t("consumption");
+  const cellClass = "p-3 text-center text-sm text-gray-600 dark:text-gray-400";
+
+  if (!row.id) return <TableCell className={cellClass}>{amount}</TableCell>;
+
+  const save = async () => {
+    if (draft === null || inFlight.current) return;
+    const text = draft.trim().replace(",", ".");
+    const next = text === "" ? 0 : Number(text);
+    if (!Number.isFinite(next) || next < 0) {
+      toast.error(t("Enter an amount of 0 or more."));
+      return;
+    }
+    if (next === amount) {
+      setDraft(null);
+      return;
+    }
+    inFlight.current = true;
+    setSaving(true);
+    const ok = await onSave(row, charge, next);
+    inFlight.current = false;
+    setSaving(false);
+    if (ok) setDraft(null); // on failure the field stays open to correct or cancel
+  };
+
+  return (
+    <TableCell className={cellClass}>
+      {draft === null ? (
+        <button
+          type="button"
+          onClick={() => setDraft(String(amount))}
+          aria-label={t("Change the {what} of {date}", { what, date: row.work_date })}
+          title={t("Click to change")}
+          className="min-w-10 rounded border-b border-dashed border-gray-300 px-2 py-0.5 hover:bg-brand-50 hover:text-brand-600 dark:border-gray-600 dark:hover:bg-brand-500/10"
+        >
+          {amount}
+        </button>
+      ) : (
+        <input
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step="any"
+          autoFocus
+          value={draft}
+          disabled={saving}
+          aria-label={t("The {what} of {date}", { what, date: row.work_date })}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={save}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              save();
+            }
+            if (e.key === "Escape") setDraft(null);
+          }}
+          className="w-24 rounded-lg border border-brand-300 bg-white px-2 py-1 text-center text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 dark:border-brand-700 dark:bg-gray-900 dark:text-gray-200"
+        />
+      )}
+    </TableCell>
+  );
+};
+
+const DayTable: React.FC<{ rows: WorktimeRow[]; onSaveCharge: SetCharge }> = ({ rows, onSaveCharge }) => {
   const headers = ["Date", "Hours", "Late (min)", "Overtime", "Penalty", "Consumption", "Absent"];
   return (
     <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800">
@@ -293,8 +379,8 @@ const DayTable: React.FC<{ rows: WorktimeRow[] }> = ({ rows }) => {
                   </TableCell>
                   <TableCell className="p-3 text-center text-sm text-gray-600 dark:text-gray-400">{r.late_minutes}</TableCell>
                   <TableCell className="p-3 text-center text-sm text-gray-600 dark:text-gray-400">{r.overtime_minutes}</TableCell>
-                  <TableCell className="p-3 text-center text-sm text-gray-600 dark:text-gray-400">{r.penalty}</TableCell>
-                  <TableCell className="p-3 text-center text-sm text-gray-600 dark:text-gray-400">{r.consommation}</TableCell>
+                  <ChargeCell row={r} charge="penalty" onSave={onSaveCharge} />
+                  <ChargeCell row={r} charge="consumption" onSave={onSaveCharge} />
                   <TableCell className={`p-3 text-center text-sm font-medium ${r.absent ? "text-red-500" : "text-gray-400"}`}>
                     {r.absent ? "Yes" : ""}
                     {r.absent && r.absent_comment ? (

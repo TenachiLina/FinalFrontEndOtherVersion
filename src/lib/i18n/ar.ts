@@ -1321,6 +1321,19 @@ const ar: Record<string, string> = {
   "{n} days": "{n} أيام",
   // Clock-in History: saving both times
   "The clock-out couldn't be changed": "تعذّر تعديل الخروج",
+  // Employee report: changing a past day's penalty or consumption
+  "penalty": "العقوبة",
+  "consumption": "الاستهلاك",
+  "Change the {what} of {date}": "تعديل {what} ليوم {date}",
+  "The {what} of {date}": "{what} ليوم {date}",
+  "Click to change": "انقر للتعديل",
+  "Enter an amount of 0 or more.": "أدخل مبلغًا يساوي 0 أو أكثر.",
+  "Penalty changed.": "تم تعديل العقوبة.",
+  "Consumption changed.": "تم تعديل الاستهلاك.",
+  "Penalty removed.": "تم حذف العقوبة.",
+  "Consumption removed.": "تم حذف الاستهلاك.",
+  "Couldn't change the penalty": "تعذّر تعديل العقوبة",
+  "Couldn't change the consumption": "تعذّر تعديل الاستهلاك",
 };
 
 export default ar;
