@@ -21,7 +21,7 @@ import {
   type ReportingData,
 } from "./__testutils__/reportingApi";
 
-fixTodayInEachTest(); // 2026-03-11 → week 03-09..03-15
+fixTodayInEachTest(); // Wednesday 2026-03-11 → pay week Thursday 03-05..Wednesday 03-11
 clearFeedbackAfterEachTest();
 
 // Amine 200 DA/h, Sara 100 DA/h, Nadia 125 DA/h
@@ -62,7 +62,7 @@ describe("WeeklyAdvancesView", () => {
     await renderView();
     expect(within(rowOf("Amine Kaci")).getByRole("link", { name: "Details" })).toHaveAttribute(
       "href",
-      "/reporting/employee/101?tab=advance&start=2026-03-09&end=2026-03-15&from=weekly-advances"
+      "/reporting/employee/101?tab=advance&start=2026-03-05&end=2026-03-11&from=weekly-advances"
     );
   });
 
@@ -90,10 +90,10 @@ describe("WeeklyAdvancesView", () => {
     const { user, requests } = await renderView();
     const field = screen.getByPlaceholderText("YYYY-MM-DD");
     await user.clear(field);
-    await user.type(field, "2026-03-02");
+    await user.type(field, "2026-03-02"); // a Monday → its pay week, Thursday 02-26 to Wednesday 03-04
     await user.click(screen.getByRole("button", { name: "Apply" }));
     expect(await screen.findByText("Nadia Ouali")).toBeInTheDocument();
-    expect(rangesRequested(requests, "/payroll/period").at(-1)).toBe("2026-03-02..2026-03-08");
+    expect(rangesRequested(requests, "/payroll/period").at(-1)).toBe("2026-02-26..2026-03-04");
   });
 
   it("gives an advance through the form", async () => {
@@ -104,7 +104,7 @@ describe("WeeklyAdvancesView", () => {
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Give Advance" })).not.toBeInTheDocument());
     expect(posts.map((p) => p.body)).toEqual([
-      { emp_id: 101, amount: 1400, date: "2026-03-11", reason: "Weekly advance (2026-03-09 to 2026-03-15)" },
+      { emp_id: 101, amount: 1400, date: "2026-03-11", reason: "Weekly advance (2026-03-05 to 2026-03-11)" },
     ]);
     expect(within(rowOf("Amine Kaci")).getByText("Given")).toBeInTheDocument();
     expect(await screen.findByRole("status")).toHaveTextContent("Advance given.");

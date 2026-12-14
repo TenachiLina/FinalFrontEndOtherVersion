@@ -171,14 +171,25 @@ export function fillMissingDates(rows: WorktimeRow[], range: DateRange): Worktim
   });
 }
 
-/** Returns the last Thursday -> following Wednesday range (old default week). */
+/**
+ * The pay week (Thursday -> Wednesday) that contains a day: from the Thursday
+ * on or before it to the Wednesday after. `day` is "YYYY-MM-DD", read in local time.
+ */
+export function payWeekOf(day: string): DateRange {
+  return thursdayWeek(new Date(`${day}T00:00:00`));
+}
+
+/** Returns this pay week: the last Thursday -> following Wednesday, around today. */
 export function getLastWeekRange(): DateRange {
-  const today = new Date();
-  const dayOfWeek = today.getDay(); // 0 = Sunday ... 4 = Thursday
+  return thursdayWeek(new Date());
+}
+
+function thursdayWeek(day: Date): DateRange {
+  const dayOfWeek = day.getDay(); // 0 = Sunday ... 4 = Thursday
   const daysToLastThursday = dayOfWeek >= 4 ? dayOfWeek - 4 : dayOfWeek + 3;
 
-  const lastThursday = new Date(today);
-  lastThursday.setDate(today.getDate() - daysToLastThursday);
+  const lastThursday = new Date(day);
+  lastThursday.setDate(day.getDate() - daysToLastThursday);
 
   const endOfWeek = new Date(lastThursday);
   endOfWeek.setDate(lastThursday.getDate() + 6);

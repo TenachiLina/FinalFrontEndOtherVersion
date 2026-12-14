@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { DateRange } from "@/components/reporting/types";
-import { getThisWeekRange, deleteAdvance } from "@/lib/reporting";
+import { getLastWeekRange, deleteAdvance } from "@/lib/reporting";
 import { fetchPayrollPeriod, PayrollRow } from "@/lib/payrollApi";
 import { API_BASE_URL } from "@/lib/config";
 import { ensureOk, friendlyError } from "@/lib/errors";
@@ -21,7 +21,7 @@ export interface WeeklyAdvanceRow {
 }
 
 export function useWeeklyAdvancesList(initialRange?: DateRange) {
-  const [range, setRangeState] = useState<DateRange>(initialRange ?? getThisWeekRange());
+  const [range, setRangeState] = useState<DateRange>(initialRange ?? getLastWeekRange()); // pay week: Thursday → Wednesday
   // The pay of each employee, calculated by the server (GET /payroll/period)
   const [lines, setLines] = useState<PayrollRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,7 +50,7 @@ export function useWeeklyAdvancesList(initialRange?: DateRange) {
   }, [range]);
 
   useEffect(() => {
-    load(initialRange ?? getThisWeekRange());
+    load(initialRange ?? getLastWeekRange());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
