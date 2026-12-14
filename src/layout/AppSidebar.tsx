@@ -53,7 +53,7 @@ function usePendingCorrections(enabled: boolean, pathname: string): number {
 }
 
 type SubLink = { name: string; path: string; pro?: boolean; new?: boolean };
-// A sub-item that itself opens a second dropdown (e.g. Reporting → Bonuses → Give / History)
+// A sub-item that itself opens a second dropdown (e.g. Reporting → Bonuses → Give / History, Reporting → Advances → Weekly / History)
 type SubGroup = { name: string; subItems: SubLink[] };
 
 type NavItem = {
@@ -80,11 +80,16 @@ const navItems: NavItem[] = [
     name: "Reporting",
     subItems: [
       { name: "Overview", path: "/reporting/overview", pro: false },
-      { name: "Weekly Advances", path: "/reporting/weekly-advances", pro: false },
       { name: "Monthly Payroll", path: "/reporting/monthly-payroll", pro: false },
       { name: "Payslips", path: "/reporting/payslips", pro: false },
       { name: "Attendance", path: "/reporting/attendance", pro: false },
-      { name: "Advances", path: "/reporting/advances", pro: false },
+      {
+        name: "Advances",
+        subItems: [
+          { name: "Weekly Advances", path: "/reporting/weekly-advances", pro: false },
+          { name: "History", path: "/reporting/advances", pro: false },
+        ],
+      },
       {
         name: "Bonuses",
         subItems: [

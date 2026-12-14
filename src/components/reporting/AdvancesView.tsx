@@ -47,7 +47,7 @@ const AdvancesView: React.FC = () => {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">{t("Advances")}</h1>
+        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">{t("Advance History")}</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">{t("Salary advances given to employees.")}</p>
       </div>
 

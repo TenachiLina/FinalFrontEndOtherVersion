@@ -28,7 +28,7 @@ const AppHeader: React.FC = () => {
     "/reporting/monthly-payroll": "Monthly Payroll",
     "/reporting/payslips": "Payslips",
     "/reporting/attendance": "Attendance",
-    "/reporting/advances": "Advances",
+    "/reporting/advances": "Advance History",
     "/reporting/bonuses/give": "Give Bonuses",
     "/reporting/bonuses/history": "Bonus History",
     "/planning/new": "New Planning",

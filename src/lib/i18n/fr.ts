@@ -68,6 +68,7 @@ const fr: Record<string, string> = {
   "Give Bonuses": "Donner des primes",
   "History": "Historique",
   "Bonus History": "Historique des primes",
+  "Advance History": "Historique des avances",
   "Planning": "Planning",
   "New Planning": "Nouveau planning",
   "View Planning": "Voir le planning",

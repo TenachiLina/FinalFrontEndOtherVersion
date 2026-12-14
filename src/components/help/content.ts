@@ -308,21 +308,21 @@ export const GUIDES: Guide[] = [
     },
     steps: {
       en: [
-        "Each week, open Reporting → Weekly Advances to see the advance each employee can get, and give it.",
+        "Each week, open Reporting → Advances → Weekly Advances to see the advance each employee can get, and give it.",
         "At the end of the month, open Reporting → Monthly Payroll and pick the month.",
         "Check each line: hours, advances, consumption, penalties, bonuses, gross and net pay.",
         "Click Details on an employee to see their days one by one.",
         "Payroll rules (hours per day, working days, advance %) are set in Company settings.",
       ],
       fr: [
-        "Chaque semaine, ouvrez Rapports → Avances hebdomadaires pour voir l'avance possible de chaque employé et l'accorder.",
+        "Chaque semaine, ouvrez Rapports → Avances → Avances hebdomadaires pour voir l'avance possible de chaque employé et l'accorder.",
         "En fin de mois, ouvrez Rapports → Paie mensuelle et choisissez le mois.",
         "Vérifiez chaque ligne : heures, avances, consommation, pénalités, primes, brut et net.",
         "Cliquez sur Détails pour voir les jours d'un employé un par un.",
         "Les règles de paie (heures par jour, jours travaillés, % d'avance) se règlent dans Paramètres de l'entreprise.",
       ],
       ar: [
-        "كل أسبوع، افتح التقارير ← التسبيقات الأسبوعية لرؤية التسبيق المتاح لكل موظف ومنحه.",
+        "كل أسبوع، افتح التقارير ← التسبيقات ← التسبيقات الأسبوعية لرؤية التسبيق المتاح لكل موظف ومنحه.",
         "في نهاية الشهر، افتح التقارير ← الرواتب الشهرية واختر الشهر.",
         "راجع كل سطر: الساعات والتسبيقات والاستهلاك والغرامات والمكافآت والخام والصافي.",
         "اضغط «التفاصيل» لرؤية أيام الموظف يومًا بيوم.",

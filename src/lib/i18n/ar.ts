@@ -68,6 +68,7 @@ const ar: Record<string, string> = {
   "Give Bonuses": "منح المكافآت",
   "History": "السجل",
   "Bonus History": "سجل المكافآت",
+  "Advance History": "سجل التسبيقات",
   "Planning": "التخطيط",
   "New Planning": "تخطيط جديد",
   "View Planning": "عرض التخطيط",
