@@ -14,7 +14,7 @@ export function useBonusesHistory() {
   const [range, setRangeState] = useState<DateRange>(getThisMonthRange());
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [bonuses, setBonuses] = useState<BonusRecord[]>([]);
-  const [search, setSearch] = useState("");
+  const [empFilter, setEmpFilter] = useState(""); // employee id, "" = all employees
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   // Each call gets an id; a response is only applied if no newer call started meanwhile
@@ -49,9 +49,18 @@ export function useBonusesHistory() {
         const emp = employees.find((e) => String(e.emp_id) === String(b.empId));
         return { ...b, employeeName: emp ? `${emp.FirstName} ${emp.LastName}`.trim() : `#${b.empId}` };
       })
-      .filter((b) => !search || b.employeeName.toLowerCase().includes(search.toLowerCase()))
+      .filter((b) => !empFilter || String(b.empId) === empFilter)
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  }, [bonuses, employees, search]);
+  }, [bonuses, employees, empFilter]);
+
+  // Employees for the dropdown, sorted by name
+  const employeeOptions = useMemo(
+    () =>
+      employees
+        .map((e) => ({ id: String(e.emp_id), name: `${e.FirstName} ${e.LastName}`.trim() }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [employees]
+  );
 
   const total = useMemo(() => Number(rows.reduce((s, b) => s + b.amount, 0).toFixed(2)), [rows]);
 
@@ -70,5 +79,5 @@ export function useBonusesHistory() {
     [bonuses]
   );
 
-  return { range, setRange: load, rows, total, search, setSearch, loading, error, revokeBonus };
+  return { range, setRange: load, rows, total, employeeOptions, empFilter, setEmpFilter, loading, error, revokeBonus };
 }
