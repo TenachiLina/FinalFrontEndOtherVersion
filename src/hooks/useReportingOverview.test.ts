@@ -17,7 +17,7 @@ import {
   type ReportingData,
 } from "@/components/reporting/__testutils__/reportingApi";
 
-fixTodayInEachTest(); // Wednesday 2026-03-11 → this week = 03-09..03-15, previous = 03-02..03-08
+fixTodayInEachTest(); // Wednesday 2026-03-11 → this week = Thursday 03-05..Wednesday 03-11, previous = 02-26..03-04
 clearFeedbackAfterEachTest();
 
 // Amine: 200 DA/h, Sara: 100 DA/h
@@ -57,14 +57,14 @@ describe("useReportingOverview", () => {
     const requests = mockReportingApi(WEEK);
     const { result } = renderHook(() => useReportingOverview());
     expect(result.current.loading).toBe(true);
-    expect(result.current.range).toEqual({ start: "2026-03-09", end: "2026-03-15" });
+    expect(result.current.range).toEqual({ start: "2026-03-05", end: "2026-03-11" });
     await waitFor(() => expect(result.current.loading).toBe(false));
     // Totals of both periods come from the server; the records are only for the trend charts
-    expect(rangesRequested(requests, "/payroll/period")).toEqual(["2026-03-09..2026-03-15", "2026-03-02..2026-03-08"]);
-    expect(rangesRequested(requests, "/worktime")).toEqual(["2026-03-09..2026-03-15"]);
+    expect(rangesRequested(requests, "/payroll/period")).toEqual(["2026-03-05..2026-03-11", "2026-02-26..2026-03-04"]);
+    expect(rangesRequested(requests, "/worktime")).toEqual(["2026-03-05..2026-03-11"]);
     expect(rangesRequested(requests, "/advances")).toEqual([]);
     expect(rangesRequested(requests, "/bonuses")).toEqual([]);
-    expect(result.current.previousRange).toEqual({ start: "2026-03-02", end: "2026-03-08" });
+    expect(result.current.previousRange).toEqual({ start: "2026-02-26", end: "2026-03-04" });
   });
 
   it("computes the company totals for the period", async () => {
@@ -112,13 +112,13 @@ describe("useReportingOverview", () => {
     const { trend } = result.current;
     expect(trend.granularity).toBe("daily");
     expect(trend.categories).toEqual([
-      "Mon 9 Mar", "Tue 10 Mar", "Wed 11 Mar", "Thu 12 Mar", "Fri 13 Mar", "Sat 14 Mar", "Sun 15 Mar",
+      "Thu 5 Mar", "Fri 6 Mar", "Sat 7 Mar", "Sun 8 Mar", "Mon 9 Mar", "Tue 10 Mar", "Wed 11 Mar",
     ]);
-    expect(trend.hours).toEqual([14, 7.5, 0, 0, 0, 0, 0]);
-    expect(trend.penalties).toEqual([200, 0, 0, 0, 0, 0, 0]);
-    expect(trend.consommation).toEqual([400, 0, 0, 0, 0, 0, 0]);
-    expect(trend.lateEvents).toEqual([1, 0, 0, 0, 0, 0, 0]);
-    expect(trend.absences).toEqual([0, 1, 0, 0, 0, 0, 0]);
+    expect(trend.hours).toEqual([0, 0, 0, 0, 14, 7.5, 0]);
+    expect(trend.penalties).toEqual([0, 0, 0, 0, 200, 0, 0]);
+    expect(trend.consommation).toEqual([0, 0, 0, 0, 400, 0, 0]);
+    expect(trend.lateEvents).toEqual([0, 0, 0, 0, 1, 0, 0]);
+    expect(trend.absences).toEqual([0, 0, 0, 0, 0, 1, 0]);
   });
 
   it("groups a month by week (weeks start on Monday)", async () => {

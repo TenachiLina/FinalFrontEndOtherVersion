@@ -16,12 +16,12 @@ import {
   type ReportingData,
 } from "./__testutils__/reportingApi";
 
-fixTodayInEachTest(); // Wednesday 2026-03-11 → this week 03-09..03-15
+fixTodayInEachTest(); // Wednesday 2026-03-11 → this week Thursday 03-05..Wednesday 03-11
 
 const DATA: ReportingData = {
   employees: [rawEmployee(AMINE), rawEmployee(SARA)],
   worktime: [
-    rawRow({ emp_id: 101, work_date: "2026-03-05", late_minutes: 40 }), // previous Thu-Wed week only
+    rawRow({ emp_id: 101, work_date: "2026-03-04", late_minutes: 40 }), // previous Thu-Wed week only
     rawRow({ emp_id: 101, work_date: "2026-03-09", late_minutes: 15 }),
     rawRow({ emp_id: 102, work_date: "2026-03-10", work_hours: 0, absent: true, absent_comment: "Sick" }),
     rawRow({ emp_id: 101, work_date: "2026-03-11" }),
@@ -34,7 +34,7 @@ const DATA: ReportingData = {
  */
 async function renderView(data: ReportingData = DATA) {
   const requests = mockReportingApi(data);
-  slowWorktimeFor("2026-03-09", 40, data, requests);
+  slowWorktimeFor("2026-03-05", 40, data, requests);
   const view = renderWithProviders(<AttendanceView />, { url: "/reporting/attendance" });
   await waitFor(() => expect(rangesRequested(requests, "/worktime")).toHaveLength(1)); // one load on open (BUG-515)
   await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument());
@@ -88,10 +88,11 @@ describe("AttendanceView", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  // BUG-515: on open, the hook loads last Thursday-Wednesday while the page loads this week; the slower answer wins
-  it("shows the week displayed in the picker even when the other request answers last", async () => {
+  // BUG-515: on open, the hook and the page once loaded different weeks; the slower answer won.
+  // Both now use this Thursday-Wednesday week, and a slow answer still shows that week.
+  it("shows the week displayed in the picker even when its answer is slow", async () => {
     const requests = mockReportingApi(DATA);
-    slowWorktimeFor("2026-03-05", 150, DATA);
+    slowWorktimeFor("2026-03-05", 150, DATA, requests);
     renderWithProviders(<AttendanceView />, { url: "/reporting/attendance" });
     await waitFor(() => expect(rangesRequested(requests, "/worktime").length).toBeGreaterThan(0));
     await new Promise((r) => setTimeout(r, 250));

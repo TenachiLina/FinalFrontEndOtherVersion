@@ -240,8 +240,9 @@ describe("week and month ranges", () => {
   });
 
   it.each([
-    ["2026-10-19T12:00:00", "2026-10-19", "2026-10-25"], // Monday
-    ["2026-10-25T12:00:00", "2026-10-19", "2026-10-25"], // Sunday
+    ["2026-10-19T12:00:00", "2026-10-15", "2026-10-21"], // Monday → Thursday to Wednesday
+    ["2026-10-22T12:00:00", "2026-10-22", "2026-10-28"], // Thursday starts a new week
+    ["2026-12-14T12:00:00", "2026-12-10", "2026-12-16"], // Monday 14 Dec
   ])("getThisWeekRange on %s → %s to %s", (now, start, end) => {
     vi.setSystemTime(new Date(now));
     expect(getThisWeekRange()).toEqual({ start, end });

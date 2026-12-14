@@ -23,7 +23,7 @@ describe("SimpleRangePicker", () => {
   });
 
   it.each([
-    ["This Week", { start: "2026-03-09", end: "2026-03-15" }],
+    ["This Week", { start: "2026-03-05", end: "2026-03-11" }], // Thursday → Wednesday
     ["This Month", { start: "2026-03-01", end: "2026-03-31" }],
     ["This Year", { start: "2026-01-01", end: "2026-12-31" }],
   ])("'%s' applies at once and fills the fields", async (label, expected) => {

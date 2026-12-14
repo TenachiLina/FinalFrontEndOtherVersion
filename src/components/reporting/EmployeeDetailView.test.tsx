@@ -20,7 +20,7 @@ import {
   type ReportingData,
 } from "./__testutils__/reportingApi";
 
-fixTodayInEachTest(); // Wednesday 2026-03-11 → week 03-09..03-15, month March
+fixTodayInEachTest(); // Wednesday 2026-03-11 → week Thursday 03-05..Wednesday 03-11, month March
 clearFeedbackAfterEachTest();
 
 // Amine: 200 DA/h
@@ -81,7 +81,7 @@ describe("EmployeeDetailView — header", () => {
 describe("EmployeeDetailView — weekly advance tab", () => {
   it("shows this week's offer, hours and days", async () => {
     await renderView();
-    expect(screen.getByText("2026-03-09 → 2026-03-15")).toBeInTheDocument();
+    expect(screen.getByText("2026-03-05 → 2026-03-11")).toBeInTheDocument();
     // (15.5 h × 200 − 300) × 0.5 = 1400
     expect(screen.getByText("Advance Offer This Week").nextElementSibling).toHaveTextContent("1400.00 DA");
     expect(summary("Hours This Week")).toBe("15h30");
@@ -131,7 +131,7 @@ describe("EmployeeDetailView — weekly advance tab", () => {
     await user.click(screen.getByRole("button", { name: "Give Advance" }));
     expect(await screen.findByText("✓ Advance given for this week")).toBeInTheDocument();
     expect(posts.map((p) => p.body)).toEqual([
-      { emp_id: "101", amount: 1400, date: "2026-03-09", reason: "Weekly advance (2026-03-09 to 2026-03-15)" },
+      { emp_id: "101", amount: 1400, date: "2026-03-05", reason: "Weekly advance (2026-03-05 to 2026-03-11)" },
     ]);
     expect(await screen.findByRole("status")).toHaveTextContent("Advance given.");
     await user.click(screen.getByRole("button", { name: "Undo" }));
