@@ -26,7 +26,7 @@ export function useWeeklyAdvancesList(initialRange?: DateRange) {
   const [lines, setLines] = useState<PayrollRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
+  const [empFilter, setEmpFilter] = useState(""); // employee id, "" = all employees
 
   // Each call gets an id; a response is only applied if no newer call started meanwhile
   const req = useRef(0);
@@ -54,14 +54,21 @@ export function useWeeklyAdvancesList(initialRange?: DateRange) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Employees of this week for the dropdown, sorted by name
+  const employeeOptions = useMemo(
+    () =>
+      lines
+        .map((l) => ({ id: String(l.empId), name: `${l.firstName} ${l.lastName}`.trim() }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [lines]
+  );
+  // An employee picked in another week who isn't in this one → show everyone
+  const activeFilter = employeeOptions.some((e) => e.id === empFilter) ? empFilter : "";
+
   const advanceRows: WeeklyAdvanceRow[] = useMemo(
     () =>
       lines
-        .filter((l) => {
-          if (!search) return true;
-          const name = `${l.firstName} ${l.lastName}`.toLowerCase();
-          return name.includes(search.toLowerCase());
-        })
+        .filter((l) => !activeFilter || String(l.empId) === activeFilter)
         .map((l) => ({
           empId: l.empId,
           firstName: l.firstName,
@@ -75,7 +82,7 @@ export function useWeeklyAdvancesList(initialRange?: DateRange) {
           advanceGiven: l.advancesCount > 0,
           advanceId: l.advanceId ?? undefined,
         })),
-    [lines, search]
+    [lines, activeFilter]
   );
 
   // The line of one employee, changed in place (after giving or taking back an advance)
@@ -122,8 +129,9 @@ export function useWeeklyAdvancesList(initialRange?: DateRange) {
     range,
     setRange: load,
     advanceRows,
-    search,
-    setSearch,
+    employeeOptions,
+    empFilter: activeFilter,
+    setEmpFilter,
     loading,
     error,
     giveAdvance,

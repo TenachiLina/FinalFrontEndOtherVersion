@@ -32,7 +32,7 @@ const sumBy = (rows: WeeklyAdvanceRow[], pick: (r: WeeklyAdvanceRow) => unknown)
 const WeeklyAdvancesContent: React.FC = () => {
   const params = useSearchParams();
   // When coming back from an employee's details, reopen the same week
-  const { range, setRange, advanceRows, search, setSearch, loading, error, giveAdvance, revokeAdvance } =
+  const { range, setRange, advanceRows, employeeOptions, empFilter, setEmpFilter, loading, error, giveAdvance, revokeAdvance } =
     useWeeklyAdvancesList(readRange(params));
 
   // Employee row for which the "Give Advance" modal is open (null = closed)
@@ -59,12 +59,17 @@ const WeeklyAdvancesContent: React.FC = () => {
       <RangePicker mode="week" range={range} onApply={setRange} />
 
       <div className="flex items-center gap-3">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("Search employee…")}
+        <select
+          aria-label={t("Employee")}
+          value={empFilter}
+          onChange={(e) => setEmpFilter(e.target.value)}
           className="w-56 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-        />
+        >
+          <option value="">{t("All employees")}</option>
+          {employeeOptions.map((e) => (
+            <option key={e.id} value={e.id}>{e.name}</option>
+          ))}
+        </select>
       </div>
 
       {error && (

@@ -71,10 +71,18 @@ describe("useWeeklyAdvancesList", () => {
     ]);
   });
 
-  it("filters by name", async () => {
+  it("filters by the employee picked", async () => {
     const { result } = await renderLoaded();
-    act(() => result.current.setSearch("kaci"));
+    act(() => result.current.setEmpFilter("101"));
+    expect(result.current.empFilter).toBe("101");
     expect(result.current.advanceRows.map((r) => r.empId)).toEqual([101]);
+  });
+
+  it("shows everyone when the picked employee isn't in this week", async () => {
+    const { result } = await renderLoaded();
+    act(() => result.current.setEmpFilter("424242"));
+    expect(result.current.empFilter).toBe("");
+    expect(result.current.advanceRows.length).toBe(result.current.employeeOptions.length);
   });
 
   it("opens on the week passed in", async () => {

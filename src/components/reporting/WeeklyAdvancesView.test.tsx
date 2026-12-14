@@ -41,7 +41,7 @@ const WEEK: ReportingData = {
 async function renderView(data: ReportingData = WEEK, url = "/reporting/weekly-advances") {
   const requests = mockReportingApi(data);
   const view = renderWithProviders(<WeeklyAdvancesView />, { url });
-  await screen.findByText("Amine Kaci");
+  await screen.findByRole("cell", { name: "Amine Kaci" });
   return { ...view, requests };
 }
 
@@ -66,11 +66,17 @@ describe("WeeklyAdvancesView", () => {
     );
   });
 
-  it("filters by name", async () => {
+  it("picks an employee from the dropdown", async () => {
     const { user } = await renderView();
-    await user.type(screen.getByPlaceholderText("Search employee…"), "sara");
-    expect(screen.queryByText("Amine Kaci")).not.toBeInTheDocument();
+    const select = screen.getByRole("combobox", { name: "Employee" });
+    const options = within(select).getAllByRole("option").map((o) => o.textContent);
+    expect(options[0]).toBe("All employees");
+    expect(options).toEqual(expect.arrayContaining(["Amine Kaci", "Sara Bel"]));
+    await user.selectOptions(select, "Sara Bel");
+    expect(screen.queryByRole("cell", { name: "Amine Kaci" })).not.toBeInTheDocument();
     expect(tableBody().at(-1)).toContain("1 / 1 given");
+    await user.selectOptions(select, "All employees");
+    expect(screen.getByRole("cell", { name: "Amine Kaci" })).toBeInTheDocument();
   });
 
   it("says when nobody is found", async () => {
@@ -82,7 +88,7 @@ describe("WeeklyAdvancesView", () => {
   it("reopens the week given in the address", async () => {
     const requests = mockReportingApi(WEEK);
     renderWithProviders(<WeeklyAdvancesView />, { url: "/reporting/weekly-advances?start=2026-03-02&end=2026-03-08" });
-    expect(await screen.findByText("Nadia Ouali")).toBeInTheDocument();
+    expect(await screen.findByRole("cell", { name: "Nadia Ouali" })).toBeInTheDocument();
     expect(rangesRequested(requests, "/payroll/period")).toEqual(["2026-03-02..2026-03-08"]);
   });
 
@@ -92,7 +98,7 @@ describe("WeeklyAdvancesView", () => {
     await user.clear(field);
     await user.type(field, "2026-03-02"); // a Monday → its pay week, Thursday 02-26 to Wednesday 03-04
     await user.click(screen.getByRole("button", { name: "Apply" }));
-    expect(await screen.findByText("Nadia Ouali")).toBeInTheDocument();
+    expect(await screen.findByRole("cell", { name: "Nadia Ouali" })).toBeInTheDocument();
     expect(rangesRequested(requests, "/payroll/period").at(-1)).toBe("2026-02-26..2026-03-04");
   });
 
@@ -157,7 +163,7 @@ describe("WeeklyAdvancesView", () => {
     expect(alert).toHaveTextContent("Something went wrong on our side. Please try again in a moment.");
     mockReportingApi(WEEK);
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Amine Kaci")).toBeInTheDocument();
+    expect(await screen.findByRole("cell", { name: "Amine Kaci" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
