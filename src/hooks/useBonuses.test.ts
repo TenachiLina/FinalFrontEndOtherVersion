@@ -126,9 +126,10 @@ describe("useBonusesHistory", () => {
     expect(result.current.rows.map((b) => b.id)).toEqual(["x", "y"]);
   });
 
-  it("filters by name and the total follows", async () => {
+  it("filters by employee and the total follows", async () => {
     const { result } = await renderLoaded();
-    act(() => result.current.setSearch("amine"));
+    expect(result.current.employeeOptions.map((e) => e.name)).toEqual(["Amine Kaci", "Sara Bel"]);
+    act(() => result.current.setEmpFilter(result.current.employeeOptions[0].id));
     expect(result.current.rows).toHaveLength(2);
     expect(result.current.total).toBe(350.5);
   });

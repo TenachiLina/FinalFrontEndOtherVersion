@@ -141,13 +141,23 @@ describe("BonusesHistoryView", () => {
     expect(screen.getByText("Total Bonuses").nextElementSibling).toHaveTextContent("850.50 DA");
   });
 
-  it("filters by employee name", async () => {
+  it("picks an employee from the dropdown", async () => {
     const { user } = await renderView();
-    await user.type(screen.getByPlaceholderText("Search employee…"), "sara");
+    const select = screen.getByRole("combobox", { name: "Employee" });
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "All employees",
+      "Amine Kaci",
+      "Nadia Ouali",
+      "Sara Bel",
+    ]);
+    await user.selectOptions(select, "Sara Bel");
     expect(tableBody()).toEqual([
       ["Sara Bel", "500.00 DA", "2026-03-12", "—", "Revoke"],
       ["Total (1)", "500.00 DA", "", "", ""],
     ]);
+    expect(screen.getByText("Total Bonuses").nextElementSibling).toHaveTextContent("500.00 DA");
+    await user.selectOptions(select, "All employees");
+    expect(tableBody().at(-1)).toEqual(["Total (3)", "850.50 DA", "", "", ""]);
   });
 
   it("loads the range picked", async () => {

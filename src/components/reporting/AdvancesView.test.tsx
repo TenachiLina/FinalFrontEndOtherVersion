@@ -67,12 +67,20 @@ describe("AdvancesView", () => {
     expect(total()).toBe("1590.50 DA");
   });
 
-  it("filters by employee name", async () => {
+  it("picks an employee from the dropdown", async () => {
     const { user } = await renderView();
     await user.click(screen.getByRole("button", { name: "This Year" }));
-    await user.type(screen.getByPlaceholderText("Search…"), "sara");
+    const select = screen.getByRole("combobox", { name: "Employee" });
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "All employees",
+      "Amine Kaci",
+      "Sara Bel",
+    ]);
+    await user.selectOptions(select, "Sara Bel");
     expect(tableBody()).toEqual([["Sara Bel", "250.50 DA", "2026-02-03", "Rent", "Revoke"]]);
     expect(total()).toBe("250.50 DA");
+    await user.selectOptions(select, "All employees");
+    expect(tableBody()).toHaveLength(4);
   });
 
   it("says when there is nothing in the range", async () => {

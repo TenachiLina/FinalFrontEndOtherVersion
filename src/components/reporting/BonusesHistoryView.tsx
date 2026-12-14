@@ -11,7 +11,7 @@ import { confirmDialog } from "@/lib/notify";
 const HEADERS = ["Employee", "Amount", "Date", "Reason", ""];
 
 const BonusesHistoryView: React.FC = () => {
-  const { range, setRange, rows, total, search, setSearch, loading, error, revokeBonus } =
+  const { range, setRange, rows, total, employeeOptions, empFilter, setEmpFilter, loading, error, revokeBonus } =
     useBonusesHistory();
 
   return (
@@ -24,12 +24,17 @@ const BonusesHistoryView: React.FC = () => {
       <SimpleRangePicker range={range} onApply={setRange} />
 
       <div className="flex flex-wrap items-center gap-3">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("Search employee…")}
+        <select
+          aria-label={t("Employee")}
+          value={empFilter}
+          onChange={(e) => setEmpFilter(e.target.value)}
           className="w-56 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-        />
+        >
+          <option value="">{t("All employees")}</option>
+          {employeeOptions.map((e) => (
+            <option key={e.id} value={e.id}>{e.name}</option>
+          ))}
+        </select>
 
         <div className="ms-auto rounded-xl border border-green-200 bg-green-50 px-4 py-2 text-end dark:border-green-900 dark:bg-green-500/10">
           <div className="text-xs text-gray-500 dark:text-gray-400">{t("Total Bonuses")}</div>

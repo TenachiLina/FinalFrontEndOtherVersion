@@ -14,8 +14,18 @@ import { confirmDialog } from "@/lib/notify";
 const TABLE_HEADERS = ["Employee", "Amount", "Date", "Reason", ""];
 
 const AdvancesView: React.FC = () => {
-  const { advances, search, setSearch, loading, error, revokeAdvance } = useAdvancesReport();
+  const { advances, employees, loading, error, revokeAdvance } = useAdvancesReport();
   const [range, setRange] = useState<DateRange>(getThisMonthRange());
+  const [empFilter, setEmpFilter] = useState(""); // "" = all employees
+
+  // Employees for the dropdown, sorted by name
+  const employeeOptions = useMemo(
+    () =>
+      employees
+        .map((e) => ({ id: String(e.emp_id), name: `${e.FirstName} ${e.LastName}`.trim() }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [employees]
+  );
 
   // Keep only advances inside the selected range (compares the YYYY-MM-DD part, so
   // it also works if the API returns full ISO timestamps).
@@ -23,9 +33,9 @@ const AdvancesView: React.FC = () => {
     () =>
       advances.filter((a: AdvanceRecord) => {
         const day = String(a.date).slice(0, 10);
-        return day >= range.start && day <= range.end;
+        return day >= range.start && day <= range.end && (!empFilter || String(a.empId) === empFilter);
       }),
-    [advances, range]
+    [advances, range, empFilter]
   );
 
   // Recomputed from the filtered list so it always matches what's in the table
@@ -45,13 +55,18 @@ const AdvancesView: React.FC = () => {
 
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t("Search employee")}</label>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("Search…")}
+          <label htmlFor="advances-employee" className="text-xs font-medium text-gray-500 dark:text-gray-400">{t("Employee")}</label>
+          <select
+            id="advances-employee"
+            value={empFilter}
+            onChange={(e) => setEmpFilter(e.target.value)}
             className="w-56 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-          />
+          >
+            <option value="">{t("All employees")}</option>
+            {employeeOptions.map((e) => (
+              <option key={e.id} value={e.id}>{e.name}</option>
+            ))}
+          </select>
         </div>
 
         <div className="ml-auto rounded-2xl border border-gray-200 bg-gray-50 px-5 py-2.5 text-end dark:border-gray-800 dark:bg-white/[0.03]">
