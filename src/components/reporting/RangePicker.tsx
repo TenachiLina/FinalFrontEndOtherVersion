@@ -2,7 +2,7 @@
 import React, { useState, useMemo } from "react";
 import Button from "../ui/button/Button";
 import { DateRange } from "@/components/reporting/types";
-import { getCalendarMonthRange, toLocalDateString } from "@/lib/reporting";
+import { getCalendarMonthRange, payWeekOf } from "@/lib/reporting";
 import DateInput from "@/components/form/DateInput";
 import { locale, monthName, t } from "@/lib/i18n";
 
@@ -55,12 +55,8 @@ const RangePicker: React.FC<RangePickerProps> = (props) => {
   // Live preview of what Apply will produce, before the user clicks it.
   const previewRange: DateRange = useMemo(() => {
     if (useCustom) return { start: customStart, end: customEnd };
-    if (props.mode === "week") {
-      const start = new Date(`${weekStart}T00:00:00`); // local midnight, not UTC
-      const end = new Date(start);
-      end.setDate(start.getDate() + 6);
-      return { start: weekStart, end: toLocalDateString(end) };
-    }
+    // A pay week runs Thursday → Wednesday: any day picked selects the week it falls in
+    if (props.mode === "week") return weekStart ? payWeekOf(weekStart) : { start: "", end: "" };
     return getCalendarMonthRange(year, month);
   }, [useCustom, customStart, customEnd, weekStart, year, month, props.mode]);
 

@@ -98,4 +98,15 @@ describe("AppSidebar", () => {
     await user.click(within(sidebar).getByRole("button", { name: /Reporting/ }));
     expect(within(sidebar).getByRole("link", { name: /Overview/ })).toHaveAttribute("href", "/reporting/overview");
   });
+
+  it("groups the weekly advances and the advance history under Advances", async () => {
+    const { user } = renderWithProviders(page, { url: "/home" });
+    await screen.findByText("Page content");
+    const sidebar = screen.getByRole("complementary", { hidden: true });
+    await user.click(within(sidebar).getByRole("button", { name: /Reporting/ }));
+    expect(within(sidebar).queryByRole("link", { name: /Weekly Advances/ })).not.toBeInTheDocument();
+    await user.click(within(sidebar).getByRole("button", { name: /^Advances/ }));
+    expect(within(sidebar).getByRole("link", { name: /Weekly Advances/ })).toHaveAttribute("href", "/reporting/weekly-advances");
+    expect(within(sidebar).getByRole("link", { name: "History" })).toHaveAttribute("href", "/reporting/advances");
+  });
 });

@@ -44,7 +44,7 @@ describe("BonusesGiveView", () => {
   async function renderView(data: ReportingData = DATA) {
     const requests = mockReportingApi(data);
     const view = renderWithProviders(<BonusesGiveView />, { url: "/reporting/bonuses/give" });
-    await screen.findByText("Amine Kaci");
+    await screen.findByRole("cell", { name: "Amine Kaci" });
     return { ...view, requests };
   }
 
@@ -61,16 +61,25 @@ describe("BonusesGiveView", () => {
     expect(screen.getByText("Total Bonuses (this month)").nextElementSibling).toHaveTextContent("850.50 DA");
   });
 
-  it("filters employees by name", async () => {
+  it("picks an employee from the dropdown", async () => {
     const { user } = await renderView();
-    await user.type(screen.getByPlaceholderText("Search employee…"), "nadia");
+    const select = screen.getByRole("combobox", { name: "Employee" });
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "All employees",
+      "Amine Kaci",
+      "Nadia Ouali",
+      "Sara Bel",
+    ]);
+    await user.selectOptions(select, "Nadia Ouali");
     expect(tableBody().map((r) => r[0])).toEqual(["Nadia Ouali", "Total"]);
+    await user.selectOptions(select, "All employees");
+    expect(tableBody()).toHaveLength(4);
   });
 
-  it("says when no employee matches", async () => {
-    const { user } = await renderView();
-    await user.type(screen.getByPlaceholderText("Search employee…"), "zzz");
-    expect(screen.getByText("No employees found")).toBeInTheDocument();
+  it("says when there are no employees", async () => {
+    mockReportingApi({ ...DATA, employees: [] });
+    renderWithProviders(<BonusesGiveView />, { url: "/reporting/bonuses/give" });
+    expect(await screen.findByText("No employees found")).toBeInTheDocument();
   });
 
   it("gives a bonus through the form and counts it", async () => {
@@ -116,7 +125,7 @@ describe("BonusesGiveView", () => {
   // BUG-511: the totals row counts the listed employees but adds up everyone's bonuses
   it("totals only the employees listed", async () => {
     const { user } = await renderView();
-    await user.type(screen.getByPlaceholderText("Search employee…"), "amine");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Employee" }), "Amine Kaci");
     expect(tableBody().at(-1)).toEqual(["Total", "2", "350.50 DA", ""]);
   });
 });

@@ -37,7 +37,7 @@ vi.mock("react-apexcharts", async () => {
 });
 const optionsOf = (type: string) => charts.filter((c) => c.type === type).at(-1)!.options;
 
-fixTodayInEachTest(); // Wednesday 2026-03-11 → this week 03-09..03-15, previous 03-02..03-08
+fixTodayInEachTest(); // Wednesday 2026-03-11 → this week Thursday 03-05..Wednesday 03-11, previous 02-26..03-04
 clearFeedbackAfterEachTest();
 
 // Amine 200 DA/h, Sara 100 DA/h
@@ -75,7 +75,7 @@ describe("OverviewView", () => {
   it("compares with the previous period of the same length", async () => {
     await renderView();
     expect(screen.getByRole("heading", { name: "Reporting Overview" })).toBeInTheDocument();
-    expect(screen.getByText(/compared with the previous one \(2026-03-02 → 2026-03-08\)/)).toBeInTheDocument();
+    expect(screen.getByText(/compared with the previous one \(2026-02-26 → 2026-03-04\)/)).toBeInTheDocument();
   });
 
   it("shows the payroll figures", async () => {
@@ -126,14 +126,14 @@ describe("OverviewView", () => {
     await renderView();
     expect(chart("donut")).toEqual([2600, 1000, 400, 200]);
     expect(screen.getByRole("heading", { name: "Hours worked (Daily)" })).toBeInTheDocument();
-    expect(chart("area")).toEqual([{ name: "Hours", data: [14, 7.5, 0, 0, 0, 0, 0] }]);
+    expect(chart("area")).toEqual([{ name: "Hours", data: [0, 0, 0, 0, 14, 7.5, 0] }]);
     expect(chart("bar")).toEqual([
-      { name: "Consumption", data: [400, 0, 0, 0, 0, 0, 0] },
-      { name: "Penalties", data: [200, 0, 0, 0, 0, 0, 0] },
+      { name: "Consumption", data: [0, 0, 0, 0, 400, 0, 0] },
+      { name: "Penalties", data: [0, 0, 0, 0, 200, 0, 0] },
     ]);
     expect(chart("line")).toEqual([
-      { name: "Late events", data: [1, 0, 0, 0, 0, 0, 0] },
-      { name: "Absences", data: [0, 1, 0, 0, 0, 0, 0] },
+      { name: "Late events", data: [0, 0, 0, 0, 1, 0, 0] },
+      { name: "Absences", data: [0, 0, 0, 0, 0, 1, 0] },
     ]);
   });
 
@@ -172,7 +172,7 @@ describe("OverviewView", () => {
     expect(optionsOf("bar").tooltip.y.formatter(400)).toBe("400.00 DA");
     expect(optionsOf("line").yaxis.labels.formatter(2.6)).toBe("3");
     expect(optionsOf("area").xaxis.categories).toEqual([
-      "Mon 9 Mar", "Tue 10 Mar", "Wed 11 Mar", "Thu 12 Mar", "Fri 13 Mar", "Sat 14 Mar", "Sun 15 Mar",
+      "Thu 5 Mar", "Fri 6 Mar", "Sat 7 Mar", "Sun 8 Mar", "Mon 9 Mar", "Tue 10 Mar", "Wed 11 Mar",
     ]);
   });
 

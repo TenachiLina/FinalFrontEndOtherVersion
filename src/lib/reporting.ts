@@ -171,14 +171,25 @@ export function fillMissingDates(rows: WorktimeRow[], range: DateRange): Worktim
   });
 }
 
-/** Returns the last Thursday -> following Wednesday range (old default week). */
+/**
+ * The pay week (Thursday -> Wednesday) that contains a day: from the Thursday
+ * on or before it to the Wednesday after. `day` is "YYYY-MM-DD", read in local time.
+ */
+export function payWeekOf(day: string): DateRange {
+  return thursdayWeek(new Date(`${day}T00:00:00`));
+}
+
+/** Returns this pay week: the last Thursday -> following Wednesday, around today. */
 export function getLastWeekRange(): DateRange {
-  const today = new Date();
-  const dayOfWeek = today.getDay(); // 0 = Sunday ... 4 = Thursday
+  return thursdayWeek(new Date());
+}
+
+function thursdayWeek(day: Date): DateRange {
+  const dayOfWeek = day.getDay(); // 0 = Sunday ... 4 = Thursday
   const daysToLastThursday = dayOfWeek >= 4 ? dayOfWeek - 4 : dayOfWeek + 3;
 
-  const lastThursday = new Date(today);
-  lastThursday.setDate(today.getDate() - daysToLastThursday);
+  const lastThursday = new Date(day);
+  lastThursday.setDate(day.getDate() - daysToLastThursday);
 
   const endOfWeek = new Date(lastThursday);
   endOfWeek.setDate(lastThursday.getDate() + 6);
@@ -189,22 +200,12 @@ export function getLastWeekRange(): DateRange {
   };
 }
 
-/** Returns "this week" — Monday through today (used for the Overview landing snapshot). */
+/**
+ * Returns "this week": the pay week, from the last Thursday to the following
+ * Wednesday (e.g. Monday 14 Dec → Thursday 10 to Wednesday 16 Dec).
+ */
 export function getThisWeekRange(): DateRange {
-  const today = new Date();
-  const dayOfWeek = today.getDay(); // 0 = Sunday
-  const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - daysSinceMonday);
-
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-
-  return {
-    start: toLocalDateString(monday),
-    end: toLocalDateString(sunday),
-  };
+  return getLastWeekRange();
 }
 
 /** Returns the full current calendar month (1st -> last day), used by Monthly Payroll. */

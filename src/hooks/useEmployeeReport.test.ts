@@ -20,7 +20,7 @@ import {
   type ReportingData,
 } from "@/components/reporting/__testutils__/reportingApi";
 
-fixTodayInEachTest(); // Wednesday 2026-03-11 → week 03-09..03-15, month March
+fixTodayInEachTest(); // Wednesday 2026-03-11 → week Thursday 03-05..Wednesday 03-11, month March
 clearFeedbackAfterEachTest();
 
 // Amine: 200 DA/h
@@ -83,7 +83,7 @@ describe("useEmployeeReport — employee", () => {
 describe("useEmployeeReport — weekly advance", () => {
   it("loads this week's rows for this employee only", async () => {
     const { result, requests } = await renderReport();
-    expect(result.current.week.range).toEqual({ start: "2026-03-09", end: "2026-03-15" });
+    expect(result.current.week.range).toEqual({ start: "2026-03-05", end: "2026-03-11" });
     expect(requests.some((u) => u.pathname === "/worktime" && u.searchParams.get("empId") === "101")).toBe(true);
     expect(result.current.week.rows.map((r) => r.work_date)).toEqual(["2026-03-09", "2026-03-10"]);
   });
@@ -109,7 +109,7 @@ describe("useEmployeeReport — weekly advance", () => {
       ...DATA,
       advances: [rawAdvance({ _id: "adv-week", emp_id: 101, amount: 1400, date: "2026-03-09" })],
     });
-    expect(rangesRequested(requests, "/advances/employee/101")).toContain("2026-03-09..2026-03-15");
+    expect(rangesRequested(requests, "/advances/employee/101")).toContain("2026-03-05..2026-03-11");
     expect(result.current.week.advanceGiven).toBe(true);
   });
 
@@ -127,7 +127,7 @@ describe("useEmployeeReport — weekly advance", () => {
     const posts = captureWrites("post", "/advances", () => HttpResponse.json({ _id: "new-adv" }));
     await act(() => result.current.week.giveAdvance());
     expect(posts.map((p) => p.body)).toEqual([
-      { emp_id: 101, amount: 1400, date: "2026-03-09", reason: "Weekly advance (2026-03-09 to 2026-03-15)" },
+      { emp_id: 101, amount: 1400, date: "2026-03-05", reason: "Weekly advance (2026-03-05 to 2026-03-11)" },
     ]);
     expect(result.current.week.advanceGiven).toBe(true);
     expect(toastMessages("success")).toEqual(["Advance given."]);

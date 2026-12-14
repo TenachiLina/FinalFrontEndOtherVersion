@@ -19,7 +19,7 @@ export function useBonusesList() {
   const [range, setRange] = useState<DateRange>(getThisMonthRange());
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [bonuses, setBonuses] = useState<BonusRecord[]>([]);
-  const [search, setSearch] = useState("");
+  const [empFilter, setEmpFilter] = useState(""); // employee id, "" = all employees
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -46,10 +46,7 @@ export function useBonusesList() {
 
   const employeeRows: BonusEmployeeRow[] = useMemo(() => {
     return employees
-      .filter((emp) => {
-        if (!search) return true;
-        return `${emp.FirstName} ${emp.LastName}`.toLowerCase().includes(search.toLowerCase());
-      })
+      .filter((emp) => !empFilter || String(emp.emp_id) === empFilter)
       .map((emp) => {
         const mine = bonuses.filter((b) => String(b.empId) === String(emp.emp_id));
         return {
@@ -60,7 +57,16 @@ export function useBonusesList() {
           total: Number(mine.reduce((s, b) => s + b.amount, 0).toFixed(2)),
         };
       });
-  }, [employees, bonuses, search]);
+  }, [employees, bonuses, empFilter]);
+
+  // Employees for the dropdown, sorted by name
+  const employeeOptions = useMemo(
+    () =>
+      employees
+        .map((e) => ({ id: String(e.emp_id), name: `${e.FirstName} ${e.LastName}`.trim() }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [employees]
+  );
 
   const totalGiven = useMemo(
     () => Number(bonuses.reduce((s, b) => s + b.amount, 0).toFixed(2)),
@@ -80,5 +86,5 @@ export function useBonusesList() {
     [range]
   );
 
-  return { range, employeeRows, totalGiven, search, setSearch, loading, error, giveBonus };
+  return { range, employeeRows, totalGiven, employeeOptions, empFilter, setEmpFilter, loading, error, giveBonus };
 }

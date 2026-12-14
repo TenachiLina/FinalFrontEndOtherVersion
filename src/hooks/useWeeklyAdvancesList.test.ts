@@ -49,8 +49,8 @@ async function renderLoaded(data: ReportingData = WEEK, initial?: { start: strin
 describe("useWeeklyAdvancesList", () => {
   it("loads this week by default", async () => {
     const { result, requests } = await renderLoaded();
-    expect(result.current.range).toEqual({ start: "2026-03-09", end: "2026-03-15" });
-    expect(rangesRequested(requests, "/payroll/period")).toEqual(["2026-03-09..2026-03-15"]);
+    expect(result.current.range).toEqual({ start: "2026-03-05", end: "2026-03-11" }); // Thursday → Wednesday
+    expect(rangesRequested(requests, "/payroll/period")).toEqual(["2026-03-05..2026-03-11"]);
     // The pay is calculated by the server: no records are fetched to calculate from
     expect(requests.map((u) => u.pathname)).toEqual(["/payroll/period"]);
   });
@@ -71,10 +71,18 @@ describe("useWeeklyAdvancesList", () => {
     ]);
   });
 
-  it("filters by name", async () => {
+  it("filters by the employee picked", async () => {
     const { result } = await renderLoaded();
-    act(() => result.current.setSearch("kaci"));
+    act(() => result.current.setEmpFilter("101"));
+    expect(result.current.empFilter).toBe("101");
     expect(result.current.advanceRows.map((r) => r.empId)).toEqual([101]);
+  });
+
+  it("shows everyone when the picked employee isn't in this week", async () => {
+    const { result } = await renderLoaded();
+    act(() => result.current.setEmpFilter("424242"));
+    expect(result.current.empFilter).toBe("");
+    expect(result.current.advanceRows.length).toBe(result.current.employeeOptions.length);
   });
 
   it("opens on the week passed in", async () => {
@@ -89,7 +97,7 @@ describe("useWeeklyAdvancesList", () => {
     expect(result.current.advanceRows.map((r) => r.empId)).toEqual([103]);
     await act(() => result.current.setRange());
     expect(rangesRequested(requests, "/payroll/period")).toEqual([
-      "2026-03-09..2026-03-15",
+      "2026-03-05..2026-03-11",
       "2026-03-02..2026-03-08",
       "2026-03-02..2026-03-08",
     ]);
@@ -100,7 +108,7 @@ describe("useWeeklyAdvancesList", () => {
     const posts = captureWrites("post", "/advances", () => HttpResponse.json({ _id: "adv-new" }));
     await act(() => result.current.giveAdvance(101, 1200, "2026-03-11"));
     expect(posts.map((p) => p.body)).toEqual([
-      { emp_id: 101, amount: 1200, date: "2026-03-11", reason: "Weekly advance (2026-03-09 to 2026-03-15)" },
+      { emp_id: 101, amount: 1200, date: "2026-03-11", reason: "Weekly advance (2026-03-05 to 2026-03-11)" },
     ]);
     expect(result.current.advanceRows[0]).toMatchObject({ advanceGiven: true, advanceId: "adv-new" });
     expect(toastMessages("success")).toEqual(["Advance given."]);
