@@ -369,6 +369,7 @@ const fr: Record<string, string> = {
   "Avg Hours / Employee": "Heures moy. / employé",
   "Employee": "Employé",
   "All employees": "Tous les employés",
+  "This month:": "Ce mois-ci :",
   "Hourly Rate": "Taux horaire",
   "Total Hours": "Total des heures",
   "Total Advances": "Total des avances",

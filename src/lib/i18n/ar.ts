@@ -369,6 +369,7 @@ const ar: Record<string, string> = {
   "Avg Hours / Employee": "متوسط الساعات / موظف",
   "Employee": "الموظف",
   "All employees": "جميع الموظفين",
+  "This month:": "هذا الشهر:",
   "Hourly Rate": "الأجر بالساعة",
   "Total Hours": "مجموع الساعات",
   "Total Advances": "مجموع التسبيقات",

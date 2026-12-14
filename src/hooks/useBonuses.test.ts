@@ -55,9 +55,10 @@ describe("useBonusesList", () => {
     expect(result.current.totalGiven).toBe(925.5);
   });
 
-  it("filters employees by name", async () => {
+  it("filters by the employee picked", async () => {
     const { result } = await renderLoaded();
-    act(() => result.current.setSearch("BEL"));
+    expect(result.current.employeeOptions.map((e) => e.name)).toEqual(["Amine Kaci", "Sara Bel"]);
+    act(() => result.current.setEmpFilter("102"));
     expect(result.current.employeeRows.map((r) => r.empId)).toEqual([102]);
   });
 
