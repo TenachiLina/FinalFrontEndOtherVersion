@@ -179,6 +179,17 @@ export function payWeekOf(day: string): DateRange {
   return thursdayWeek(new Date(`${day}T00:00:00`));
 }
 
+/**
+ * The week whose advances are given: the Thursday -> Wednesday week that contains
+ * yesterday. On Thursday it is still the week that just ended (Wednesday was
+ * yesterday); from Friday on, it is the week that started on Thursday.
+ */
+export function getAdvanceWeekRange(): DateRange {
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  return thursdayWeek(yesterday);
+}
+
 /** Returns this pay week: the last Thursday -> following Wednesday, around today. */
 export function getLastWeekRange(): DateRange {
   return thursdayWeek(new Date());
