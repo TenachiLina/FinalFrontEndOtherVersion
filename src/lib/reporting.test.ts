@@ -11,6 +11,7 @@ import {
   fillMissingDates,
   generateDateRange,
   getCalendarMonthRange,
+  getAdvanceWeekRange,
   getLastWeekRange,
   getThisMonthRange,
   getThisWeekRange,
@@ -237,6 +238,20 @@ describe("week and month ranges", () => {
   ])("getLastWeekRange on %s → Thursday %s to Wednesday %s", (now, start, end) => {
     vi.setSystemTime(new Date(now));
     expect(getLastWeekRange()).toEqual({ start, end });
+  });
+
+  // Advances are given for the week that ended: Thursday still shows it, Friday moves on
+  it.each([
+    ["2026-12-14T12:00:00", "2026-12-10", "2026-12-16"], // Monday
+    ["2026-12-16T12:00:00", "2026-12-10", "2026-12-16"], // Wednesday, last day of the week
+    ["2026-12-17T08:00:00", "2026-12-10", "2026-12-16"], // Thursday: still the week that just ended
+    ["2026-12-17T23:30:00", "2026-12-10", "2026-12-16"], // Thursday evening
+    ["2026-12-18T00:30:00", "2026-12-17", "2026-12-23"], // Friday: the new week
+    ["2026-12-20T12:00:00", "2026-12-17", "2026-12-23"], // Sunday
+    ["2027-01-01T12:00:00", "2026-12-31", "2027-01-06"], // Friday across the new year
+  ])("getAdvanceWeekRange on %s → Thursday %s to Wednesday %s", (now, start, end) => {
+    vi.setSystemTime(new Date(now));
+    expect(getAdvanceWeekRange()).toEqual({ start, end });
   });
 
   it.each([
