@@ -17,6 +17,7 @@ export interface WeeklyAdvanceRow {
   consommation: number;
   advanceOffer: number;
   advanceGiven: boolean;
+  givenAmount: number; // what was really given this week (may differ from the offer)
   advanceId?: string; // present only when advanceGiven is true; needed to revoke
 }
 
@@ -80,6 +81,7 @@ export function useWeeklyAdvancesList(initialRange?: DateRange) {
           consommation: l.consommation,
           advanceOffer: l.advanceOffer,
           advanceGiven: l.advancesCount > 0,
+          givenAmount: l.advances,
           advanceId: l.advanceId ?? undefined,
         })),
     [lines, activeFilter]
@@ -103,7 +105,12 @@ export function useWeeklyAdvancesList(initialRange?: DateRange) {
       });
       await ensureOk(res); // the modal catches this and shows the message
       const created = await res.json();
-      patchLine(empId, (l) => ({ ...l, advancesCount: l.advancesCount + 1, advanceId: created._id }));
+      patchLine(empId, (l) => ({
+        ...l,
+        advances: l.advances + amount,
+        advancesCount: l.advancesCount + 1,
+        advanceId: created._id,
+      }));
       toast.success("Advance given.");
     },
     [range]
@@ -112,18 +119,21 @@ export function useWeeklyAdvancesList(initialRange?: DateRange) {
   const revokeAdvance = useCallback(async (advanceId: string | undefined) => {
     if (!advanceId) return;
     const previous = lines;
+    // Several advances in the week: only the server knows what is left after removing one
+    const several = lines.some((l) => l.advanceId === advanceId && l.advancesCount > 1);
     setLines((prev) =>
       prev.map((l) =>
-        l.advanceId === advanceId ? { ...l, advancesCount: Math.max(0, l.advancesCount - 1), advanceId: null } : l
+        l.advanceId === advanceId && !several ? { ...l, advances: 0, advancesCount: 0, advanceId: null } : l
       )
     );
     try {
       await deleteAdvance(advanceId);
+      if (several) await load();
     } catch (err) {
       setLines(previous);
       toast.error(friendlyError(err, "Couldn't remove the advance"));
     }
-  }, [lines]);
+  }, [lines, load]);
 
   return {
     range,

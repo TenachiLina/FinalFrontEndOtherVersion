@@ -108,8 +108,8 @@ const WeeklyAdvancesContent: React.FC = () => {
                     </TableCell>
                     <TableCell className="p-3">
                       {r.advanceGiven ? (
-                        <span className="inline-flex items-center rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:bg-green-500/10 dark:text-green-400">
-                          {t("Given")}
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:bg-green-500/10 dark:text-green-400">
+                          {t("Given")} ({r.givenAmount.toFixed(2)} {currency()})
                         </span>
                       ) : (
                         <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400">
