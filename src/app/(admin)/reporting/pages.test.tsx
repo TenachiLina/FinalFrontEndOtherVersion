@@ -31,7 +31,7 @@ describe("reporting pages", () => {
     ["weekly-advances", WeeklyAdvancesPage, "Weekly Advances", weeklyMeta, "Weekly Advances | Nexo InOuty"],
     ["monthly-payroll", MonthlyPayrollPage, "Monthly Payroll", monthlyMeta, "Monthly Payroll | Nexo InOuty"],
     ["attendance", AttendancePage, "Attendance", attendanceMeta, "Attendance | Nexo InOuty"],
-    ["advances", AdvancesPage, "Advances", advancesMeta, "Advances | Nexo InOuty"],
+    ["advances", AdvancesPage, "Advance History", advancesMeta, "Advances | Nexo InOuty"],
     ["bonuses/give", GiveBonusesPage, "Give Bonuses", giveMeta, "Give Bonuses | Nexo InOuty"],
     ["bonuses/history", BonusesHistoryPage, "Bonus History", historyMeta, "Bonus History | Nexo InOuty"],
   ])("/reporting/%s shows its screen", async (path, Page, heading, meta, title) => {
