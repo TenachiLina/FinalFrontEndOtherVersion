@@ -53,7 +53,7 @@ describe("WeeklyAdvancesView", () => {
     expect(screen.getByRole("heading", { name: "Weekly Advances" })).toBeInTheDocument();
     expect(tableBody()).toEqual([
       ["Amine Kaci", "200.00 DA/h", "15h30", "1", "3100.00 DA", "300 DA", "1400.00 DA", "Not given", "Give Advance", "Details"],
-      ["Sara Bel", "100.00 DA/h", "6h00", "—", "600.00 DA", "100 DA", "250.00 DA", "Given", "Undo", "Details"],
+      ["Sara Bel", "100.00 DA/h", "6h00", "—", "600.00 DA", "100 DA", "250.00 DA", "Given (250.00 DA)", "Undo", "Details"],
       ["Total", "—", "21h30", "1", "3700.00 DA", "400.00 DA", "1650.00 DA", "1 / 2 given", "", ""],
     ]);
   });
@@ -112,8 +112,20 @@ describe("WeeklyAdvancesView", () => {
     expect(posts.map((p) => p.body)).toEqual([
       { emp_id: 101, amount: 1400, date: "2026-03-11", reason: "Weekly advance (2026-03-05 to 2026-03-11)" },
     ]);
-    expect(within(rowOf("Amine Kaci")).getByText("Given")).toBeInTheDocument();
+    expect(within(rowOf("Amine Kaci")).getByText("Given (1400.00 DA)")).toBeInTheDocument();
     expect(await screen.findByRole("status")).toHaveTextContent("Advance given.");
+  });
+
+  it("shows the amount really given, not the suggested one", async () => {
+    const { user } = await renderView();
+    captureWrites("post", "/advances", () => HttpResponse.json({ _id: "adv-new" }));
+    await user.click(within(rowOf("Amine Kaci")).getByRole("button", { name: "Give Advance" }));
+    const amount = screen.getByRole("spinbutton");
+    await user.clear(amount);
+    await user.type(amount, "500");
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await within(rowOf("Amine Kaci")).findByText("Given (500.00 DA)")).toBeInTheDocument();
+    expect(within(rowOf("Amine Kaci")).getByText("1400.00 DA")).toBeInTheDocument();
   });
 
   it("keeps the form open with the reason when the advance is refused", async () => {
