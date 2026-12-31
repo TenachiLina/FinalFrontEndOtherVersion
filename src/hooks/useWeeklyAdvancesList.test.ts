@@ -61,12 +61,12 @@ describe("useWeeklyAdvancesList", () => {
       {
         // 15.5 h × 200 = 3100; offer (3100 − 300) × 0.5 = 1400
         empId: 101, firstName: "Amine", lastName: "Kaci", hourlyRate: 200, hours: 15.5, absences: 1,
-        weeklySalary: 3100, consommation: 300, advanceOffer: 1400, advanceGiven: false, advanceId: undefined,
+        weeklySalary: 3100, consommation: 300, advanceOffer: 1400, advanceGiven: false, givenAmount: 0, advanceId: undefined,
       },
       {
         // 6 h × 100 = 600; offer (600 − 100) × 0.5 = 250
         empId: 102, firstName: "Sara", lastName: "Bel", hourlyRate: 100, hours: 6, absences: 0,
-        weeklySalary: 600, consommation: 100, advanceOffer: 250, advanceGiven: true, advanceId: "adv-102",
+        weeklySalary: 600, consommation: 100, advanceOffer: 250, advanceGiven: true, givenAmount: 250, advanceId: "adv-102",
       },
     ]);
   });
@@ -110,7 +110,7 @@ describe("useWeeklyAdvancesList", () => {
     expect(posts.map((p) => p.body)).toEqual([
       { emp_id: 101, amount: 1200, date: "2026-03-11", reason: "Weekly advance (2026-03-05 to 2026-03-11)" },
     ]);
-    expect(result.current.advanceRows[0]).toMatchObject({ advanceGiven: true, advanceId: "adv-new" });
+    expect(result.current.advanceRows[0]).toMatchObject({ advanceGiven: true, givenAmount: 1200, advanceId: "adv-new" });
     expect(toastMessages("success")).toEqual(["Advance given."]);
   });
 
@@ -126,7 +126,20 @@ describe("useWeeklyAdvancesList", () => {
     const deletes = captureWrites("delete", "/advances/:id");
     await act(() => result.current.revokeAdvance("adv-102"));
     expect(deletes.map((d) => d.url)).toEqual(["https://api.test/advances/adv-102"]);
-    expect(result.current.advanceRows[1].advanceGiven).toBe(false);
+    expect(result.current.advanceRows[1]).toMatchObject({ advanceGiven: false, givenAmount: 0 });
+  });
+
+  it("shows what is left after revoking one of several advances of the week", async () => {
+    const older = rawAdvance({ _id: "adv-old", emp_id: 102, amount: 100, date: "2026-03-09" });
+    const { result } = await renderLoaded({ ...WEEK, advances: [...WEEK.advances!, older] });
+    expect(result.current.advanceRows[1].givenAmount).toBe(350);
+    const revoked = result.current.advanceRows[1].advanceId;
+    captureWrites("delete", "/advances/:id");
+    mockReportingApi({ ...WEEK, advances: [older, ...WEEK.advances!].filter((a) => a._id !== revoked) });
+    captureWrites("delete", "/advances/:id");
+    await act(() => result.current.revokeAdvance(revoked));
+    expect(result.current.advanceRows[1].advanceGiven).toBe(true);
+    expect(result.current.advanceRows[1].givenAmount).toBe(revoked === "adv-102" ? 100 : 250);
   });
 
   it("does nothing when there is no advance id", async () => {
